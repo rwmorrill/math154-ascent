@@ -127,7 +127,7 @@
 
   <!-- Header -->
   <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-[#F7F8F6]/90 dark:bg-[#0F171D]/90 backdrop-blur-md">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
       <!-- Brand -->
       <button id="brandBtn" class="flex items-center gap-2.5 text-left group focus:outline-none">
         <div class="w-9 h-9 rounded-xl bg-[#2E6B56] text-white flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform">
@@ -156,8 +156,8 @@
           </svg>
         </button>
 
-        <!-- Instructor Manage Button -->
-        <button id="openManageBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity shadow-sm">
+        <!-- Instructor Manage Button (Hidden) -->
+        <button id="openManageBtn" class="hidden flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] text-xs sm:text-sm font-medium hover:opacity-90 transition-opacity shadow-sm">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
           </svg>
@@ -178,7 +178,7 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-2xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
 
     <!-- Archive Banner -->
     <div id="archiveBanner" class="hidden mb-4 px-4 py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 flex items-center justify-between gap-3 text-sm">
@@ -341,8 +341,7 @@
         </div>
 
         <!-- Prompt & Math Box -->
-        <div id="promptBox" class="py-6 px-5 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-center text-base sm:text-xl leading-relaxed text-[#1E2A32] dark:text-slate-100 min-h-[120px] flex flex-col items-center justify-center">
-          <!-- KaTeX rendered here -->
+<div id="promptBox" class="w-full py-7 px-4 sm:px-6 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-center text-base sm:text-lg leading-relaxed text-[#1E2A32] dark:text-slate-100 min-h-[120px] overflow-x-auto">          <!-- KaTeX rendered here -->
         </div>
 
         <!-- Hint Status / Unlockable Hint Box -->
@@ -449,7 +448,7 @@
         </div>
 
         <!-- Preview of Shareable Text -->
-        <pre id="sharePreviewBox" class="mt-5 mx-auto max-w-xs p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-600 dark:text-slate-300 text-left whitespace-pre-wrap"></pre>
+        <pre id="sharePreviewBox" class="mt-5 mx-auto max-w-md p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-600 dark:text-slate-300 text-left whitespace-pre-wrap"></pre>
       </div>
     </article>
 
@@ -1077,6 +1076,14 @@
       }
     }
 
+    function getScoreSquare(score) {
+      if (score >= 5) return '🟩';
+      if (score >= 4) return '🟦';
+      if (score >= 3) return '🟨';
+      if (score >= 2) return '🟧';
+      return '🟥';
+    }
+
     function renderCompletionSummary(set, dayState, totalScore) {
       const label = isArchiveMode ? `Practice Set #${activeSetIndex + 1}` : `Math 154 Ascent #${todayAscentNumber}`;
       document.getElementById('compDayLabel').textContent = label;
@@ -1101,7 +1108,9 @@
 
     function getShareText(totalScore) {
       const num = isArchiveMode ? (activeSetIndex + 1) : todayAscentNumber;
-      return `Math 154 Ascent #${num}\nMy peak: ${formatScore(totalScore)}\nTry out your climb!`;
+      const dayState = getDayState();
+      const squares = dayState.stages.map(st => getScoreSquare(st.score)).join('');
+      return `Math 154 Ascent #${num}\nMy peak: ${formatScore(totalScore)}\n${squares}\nTry out your climb at https://rwmorrill.github.io/math154-ascent/\n⛰️⛰️⛰️⛰️⛰️⛰️`;
     }
 
     // Hint Button Toggle
