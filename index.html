@@ -416,7 +416,7 @@
           </div>
           <div id="solutionBody" class="p-4 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-200"></div>
         </div>
-
+      </div>    <!-- closes #problemSection -->
       <!-- ============================================================ -->
       <!-- COMPLETION SUMMARY VIEW (after all 3 solved)                  -->
       <!-- ============================================================ -->
@@ -1131,7 +1131,7 @@ function playSummitJingle() {
     });
 
     // Next Problem / View Summary Button
-    document.getElementById('nextStageBtn').addEventListener('click', () => {
+document.getElementById('nextStageBtn').addEventListener('click', () => {
   const dayState = getDayState();
   const nextUnsolved = dayState.stages.findIndex(s => !s.solved);
   if (nextUnsolved !== -1) {
