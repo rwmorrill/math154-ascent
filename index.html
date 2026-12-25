@@ -399,7 +399,14 @@
         <div id="feedbackBanner" class="hidden mt-4 p-4 rounded-2xl text-sm font-medium animate-pop"></div>
 
         <!-- Worked Solution Panel (shown after solving this stage) -->
+        <!-- Worked Solution Panel (shown after solving this stage) -->
         <div id="solutionPanel" class="hidden mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 animate-fade-in">
+          <div class="mb-5 flex justify-end">
+            <button id="nextStageBtn" type="button" class="px-6 py-2.5 rounded-xl bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] font-semibold text-sm hover:opacity-90 transition-opacity shadow-sm">
+              Next Problem &rarr;
+            </button>
+          </div>
+
           <div class="flex items-center justify-between gap-2 mb-3">
             <h3 class="font-serif text-lg font-bold text-[#1E2A32] dark:text-white">Worked Solution</h3>
             <span id="earnedBadge" class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-[#2E6B56] dark:bg-emerald-950 dark:text-emerald-300"></span>
@@ -408,14 +415,7 @@
             Answer: <span id="officialAnswer" class="font-mono font-semibold text-[#1E2A32] dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded"></span>
           </div>
           <div id="solutionBody" class="p-4 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-200"></div>
-
-          <div class="mt-5 flex justify-end">
-            <button id="nextStageBtn" type="button" class="px-6 py-2.5 rounded-xl bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] font-semibold text-sm hover:opacity-90 transition-opacity shadow-sm">
-              Next Problem &rarr;
-            </button>
-          </div>
         </div>
-      </div>
 
       <!-- ============================================================ -->
       <!-- COMPLETION SUMMARY VIEW (after all 3 solved)                  -->
@@ -792,7 +792,76 @@
         setTimeout(() => dot.remove(), 1700);
       }
     }
+// Tiny happy ding (no audio files needed)
+// Lower, softer ding for an incorrect guess (E4)
+function playWrongDing() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
 
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(329.63, ctx.currentTime); // E4 (lower tone)
+    gain.gain.setValueAtTime(0.11, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.35);
+  } catch (e) {}
+}
+
+// Bright, happy double-ding for a correct guess (G5 -> C6)
+function playCorrectDing() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const notes = [783.99, 1046.50]; // G5 -> C6
+
+    notes.forEach((freq, i) => {
+      const start = ctx.currentTime + i * 0.09;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.12, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.3);
+    });
+  } catch (e) {}
+}
+
+// Short 3-note happy jingle (C5 - E5 - G5)
+function playSummitJingle() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
+
+    notes.forEach((freq, i) => {
+      const start = ctx.currentTime + i * 0.14;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, start);
+      gain.gain.setValueAtTime(0.12, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.32);
+    });
+  } catch (e) {}
+}
     // =========================================================================
     // 4. CORE RENDERING LOGIC
     // =========================================================================
@@ -1009,6 +1078,7 @@
         const earned = getPotentialPoints(st.wrong);
         st.solved = true;
         st.score = earned;
+        playCorrectDing();
 
         // Check if all 3 are now complete
         const allDone = dayState.stages.every(s => s.solved);
@@ -1041,6 +1111,7 @@
         banner.classList.remove('hidden');
       } else {
         st.wrong += 1;
+        playWrongDing(); 
         saveAllProgress(allProgress);
 
         const card = document.getElementById('mainCard');
@@ -1061,16 +1132,18 @@
 
     // Next Problem / View Summary Button
     document.getElementById('nextStageBtn').addEventListener('click', () => {
-      const dayState = getDayState();
-      const nextUnsolved = dayState.stages.findIndex(s => !s.solved);
-      if (nextUnsolved !== -1) {
-        activeStageIndex = nextUnsolved;
-        showSummaryOverride = false;
-      } else {
-        showSummaryOverride = false; // show completion screen
-      }
-      renderApp();
-    });
+  const dayState = getDayState();
+  const nextUnsolved = dayState.stages.findIndex(s => !s.solved);
+  if (nextUnsolved !== -1) {
+    activeStageIndex = nextUnsolved;
+    showSummaryOverride = false;
+  } else {
+    showSummaryOverride = false; // show completion screen
+    launchConfetti();
+    playSummitJingle();
+  }
+  renderApp();
+});
 
     // Review Solutions from Completion screen
     document.getElementById('reviewSolutionsBtn').addEventListener('click', () => {
