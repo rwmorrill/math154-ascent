@@ -84,10 +84,6 @@
       overflow-x: auto;
       overflow-y: hidden;
       padding: 0.25rem 0;
-      max-width: 100%;
-    }
-    .katex {
-      white-space: nowrap;
     }
     /* Smooth transition for the climber marker along the SVG mountain */
     #climberGroup {
@@ -118,9 +114,19 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(100, 120, 130, 0.28); border-radius: 9999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(100, 120, 130, 0.45); }
+    #world { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100lvh; z-index: -1; image-rendering: pixelated; }
+    body { background-color: #5aa9e6; }
+    .panel { background: rgba(255,255,255,0.93); border: 2px solid #1E2A32; border-radius: 18px; box-shadow: 0 5px 0 rgba(30,42,50,0.35); }
+    .dark .panel { background: rgba(18,27,38,0.92); border-color: #6b7f99; }
+    #viewGap { height: clamp(170px, 34vh, 380px); }
+    .title-art { color: #fff; text-shadow: 0 3px 0 #1E2A32, 2px 0 0 #1E2A32, -2px 0 0 #1E2A32, 0 -2px 0 #1E2A32; }
+    .confetti-dot { z-index: 70; }
+    .shake-now { animation: shake 0.35s ease-in-out; }
+    @keyframes shake { 0%,100% { transform: translateX(0) } 20% { transform: translateX(-6px) } 40% { transform: translateX(6px) } 60% { transform: translateX(-4px) } 80% { transform: translateX(4px) } }
   </style>
 </head>
-<body class="font-sans min-h-screen flex flex-col transition-colors duration-200">
+<body class="font-sans min-h-screen flex flex-col">
+  <canvas id="world" aria-hidden="true"></canvas>
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
@@ -168,6 +174,8 @@
           <span class="hidden sm:inline">Manage</span>
         </button>
 
+        <button id="muteBtn" type="button" title="Sound on/off" aria-label="Toggle sound" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 text-base leading-none">🔊</button>
+
         <!-- Dark Mode Toggle -->
         <button id="themeToggleBtn" title="Toggle Dark Mode" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" aria-label="Toggle theme">
           <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -182,296 +190,105 @@
   </header>
 
   <!-- Main Workspace -->
-  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-10">
+  <main class="flex-1 max-w-2xl w-full mx-auto px-4 py-4 flex flex-col">
 
-    <!-- Archive Banner -->
-    <div id="archiveBanner" class="hidden mb-4 px-4 py-2.5 rounded-2xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800/60 flex items-center justify-between gap-3 text-sm">
-      <div class="flex items-center gap-2 text-sky-900 dark:text-sky-200">
-        <span>🗺️</span>
-        <span>Practice Mode: <strong id="archiveBannerLabel">Day 1</strong></span>
-      </div>
-      <button id="returnTodayBtn" class="text-xs font-semibold text-sky-900 dark:text-sky-200 underline underline-offset-2 hover:opacity-80">
-        Back to Today
-      </button>
+    <div id="archiveBanner" class="hidden mb-3 panel px-4 py-2 flex items-center justify-between gap-3 text-sm">
+      <span>🗺️ Practice Mode: <strong id="archiveBannerLabel">Day 1</strong></span>
+      <button id="returnTodayBtn" class="text-xs font-semibold underline underline-offset-2">Back to Today</button>
     </div>
 
-    <!-- Main Expedition Card -->
-    <article id="mainCard" class="bg-white dark:bg-[#162028] rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-[0_10px_35px_rgba(30,42,50,0.06)] dark:shadow-[0_10px_35px_rgba(0,0,0,0.35)] overflow-hidden">
+    <!-- MAIN PAGE -->
+    <section id="homeSection" class="flex-1 flex flex-col items-center justify-between text-center py-4" style="min-height:78vh">
+      <div>
+        <h2 class="title-art font-serif font-bold text-4xl sm:text-6xl leading-tight">Math 154 Ascent</h2>
+        <p class="inline-block mt-2 panel px-4 py-1.5 font-mono text-xs sm:text-sm"><span id="ascentDayBadge"></span> &bull; <span id="ascentDateLabel"></span></p>
+      </div>
+      <button id="beginBtn" type="button" class="px-10 py-4 rounded-2xl bg-[#2E6B56] hover:bg-[#245745] text-white font-bold text-lg border-2 border-[#1E2A32] shadow-[0_6px_0_#1E2A32] active:translate-y-1 active:shadow-[0_2px_0_#1E2A32]">Begin Ascent</button>
+    </section>
 
-      <!-- ============================================================ -->
-      <!-- CENTERPIECE SVG MOUNTAIN ASCENT VISUALIZER                    -->
-      <!-- ============================================================ -->
-      <div class="relative bg-gradient-to-b from-[#DFECF2] via-[#EDF3F5] to-[#F7F8F6] dark:from-[#162632] dark:via-[#182732] dark:to-[#162028] border-b border-slate-200/70 dark:border-slate-800">
-        <!-- Top Overlay Meta -->
-        <div class="absolute top-3.5 left-4 right-4 z-10 flex items-start justify-between gap-2 pointer-events-none">
-          <div>
-            <span id="ascentDayBadge" class="inline-flex items-center gap-1.5 font-mono text-xs font-bold px-2.5 py-1 rounded-full bg-white/85 dark:bg-slate-900/80 text-[#1E2A32] dark:text-white border border-slate-200/80 dark:border-slate-700 shadow-sm">
-              Ascent #1
-            </span>
-            <p id="ascentDateLabel" class="text-[11px] font-mono text-slate-600 dark:text-slate-300 mt-1 ml-0.5"></p>
-          </div>
-          <div class="text-right">
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/90 dark:bg-slate-900/85 border border-slate-200/80 dark:border-slate-700 shadow-sm">
-              <span class="w-2 h-2 rounded-full bg-[#2E6B56]"></span>
-              <span class="font-mono text-xs sm:text-sm font-bold text-[#1E2A32] dark:text-white">
-                Elevation: <span id="elevationValue">0</span> / 15.0
-              </span>
+    <!-- ONE PROBLEM AT A TIME -->
+    <section id="problemSection" class="hidden">
+      <div id="mainCard">
+        <div class="panel p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span id="stageLabel" class="text-xs font-mono font-bold uppercase tracking-wider text-[#2E6B56] dark:text-emerald-400"></span>
+            <div class="flex items-center gap-2 text-xs font-mono font-bold">
+              <span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800">⛰️ <span id="elevationValue">0</span> / 15</span>
+              <span id="potentialPointsPill" class="px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950 text-[#2E6B56] dark:text-emerald-300">Worth <span id="potentialPointsValue">5</span> <span id="potentialPointsUnit">pts</span></span>
             </div>
           </div>
+          <div id="promptBox" class="w-full text-center text-base sm:text-lg leading-relaxed overflow-x-auto"></div>
         </div>
 
-        <!-- SVG Mountain Scene -->
-        <svg id="mountainSvg" viewBox="0 0 640 210" class="w-full h-44 sm:h-52 block" role="img" aria-label="Mountain Ascent progress visualizer">
-          <defs>
-            <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="transparent" />
-              <stop offset="100%" stop-color="transparent" />
-            </linearGradient>
-            <linearGradient id="mtnBack" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#B8CCD6" stop-opacity="0.7" />
-              <stop offset="100%" stop-color="#D8E4EA" stop-opacity="0.2" />
-            </linearGradient>
-            <linearGradient id="mtnMid" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#7B9AA9" stop-opacity="0.6" />
-              <stop offset="100%" stop-color="#A9BFC9" stop-opacity="0.25" />
-            </linearGradient>
-            <linearGradient id="mtnMain" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#35515E" />
-              <stop offset="55%" stop-color="#273D47" />
-              <stop offset="100%" stop-color="#1E2F38" />
-            </linearGradient>
-            <linearGradient id="snowCap" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#FFFFFF" />
-              <stop offset="100%" stop-color="#DCE6EB" />
-            </linearGradient>
-          </defs>
+        <!-- open space so the scene shows through -->
+        <div id="viewGap"></div>
 
-          <!-- Subtle sun/moon disc -->
-          <circle cx="525" cy="54" r="24" fill="#FFFFFF" opacity="0.55" />
-
-          <!-- Distant Clouds -->
-          <path d="M90 66 h38 a8 8 0 0 0 0-16 a12 12 0 0 0 -22-4 a9 9 0 0 0 -16 6 a7 7 0 0 0 0 14 z" fill="#FFFFFF" opacity="0.45" />
-          <path d="M445 84 h32 a7 7 0 0 0 0-14 a10 10 0 0 0 -18-3 a8 8 0 0 0 -14 5 a6 6 0 0 0 0 12 z" fill="#FFFFFF" opacity="0.35" />
-
-          <!-- Far Mountain Range -->
-          <polygon points="0,210 95,112 185,172 280,104 375,180 480,118 570,170 640,128 640,210" fill="url(#mtnBack)" />
-
-          <!-- Mid Range Ridge -->
-          <polygon points="0,210 130,136 245,190 410,120 530,178 640,145 640,210" fill="url(#mtnMid)" />
-
-          <!-- Main Peak -->
-          <polygon points="40,210 320,38 600,210" fill="url(#mtnMain)" />
-          <!-- Light/shadow ridge facet -->
-          <polygon points="320,38 415,210 600,210" fill="#1A2931" opacity="0.42" />
-
-          <!-- Snow Cap -->
-          <polygon points="320,38 256,80 282,76 302,94 322,78 344,92 364,74 384,82" fill="url(#snowCap)" />
-
-          <!-- Subtle Pine silhouettes at Base Camp -->
-          <g fill="#2E6B56" opacity="0.85">
-            <polygon points="64,210 72,188 80,210" />
-            <polygon points="82,210 92,182 102,210" />
-            <polygon points="535,210 544,186 553,210" />
-            <polygon points="552,210 562,180 572,210" />
-          </g>
-
-          <!-- Dotted Full Route Trail from Base (95, 194) to Summit (320, 44) -->
-          <path
-            id="fullTrail"
-            d="M 95 194 C 145 186, 155 154, 195 148 C 235 142, 225 114, 265 104 C 295 96, 300 68, 320 44"
-            fill="none"
-            stroke="#FFFFFF"
-            stroke-width="2.5"
-            stroke-dasharray="5 6"
-            stroke-linecap="round"
-            opacity="0.4"
-          />
-
-          <!-- Completed Progress Trail -->
-          <path
-            id="progressTrail"
-            d="M 95 194 C 145 186, 155 154, 195 148 C 235 142, 225 114, 265 104 C 295 96, 300 68, 320 44"
-            fill="none"
-            stroke="#6EE7B7"
-            stroke-width="3.5"
-            stroke-linecap="round"
-          />
-
-          <!-- Small Summit Peak Pole (always at top) -->
-          <g transform="translate(320, 42)">
-            <line x1="0" y1="2" x2="0" y2="-16" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity="0.65" />
-            <polygon id="summitFlag" points="0,-16 14,-11 0,-6" fill="#2E6B56" class="opacity-40 transition-opacity duration-500" />
-          </g>
-
-          <!-- Climber Marker Group (dynamically translated along the trail) -->
-          <g id="climberGroup" transform="translate(95, 194)">
-            <!-- Soft glow ring -->
-            <circle cx="0" cy="-2" r="13" fill="#6EE7B7" opacity="0.28" />
-            <!-- Pin body -->
-            <circle cx="0" cy="-2" r="8" fill="#2E6B56" stroke="#FFFFFF" stroke-width="2.2" />
-            <!-- Little hiker dot / flag -->
-            <circle cx="0" cy="-2" r="2.6" fill="#FFFFFF" />
-          </g>
-
-          <!-- Elevation Tick Labels -->
-          <text x="95" y="206" text-anchor="middle" fill="#DCE6EB" font-size="9" font-family="JetBrains Mono, monospace">BASE (0)</text>
-          <text x="320" y="22" text-anchor="middle" fill="#3B6E8C" font-size="9" font-weight="700" font-family="JetBrains Mono, monospace">SUMMIT (15)</text>
-        </svg>
-      </div>
-
-      <!-- ============================================================ -->
-      <!-- 3-STEP STAGE PROGRESS BAR                                     -->
-      <!-- ============================================================ -->
-      <div class="px-6 sm:px-8 pt-5 pb-3 border-b border-slate-100 dark:border-slate-800/80">
-        <div class="grid grid-cols-3 gap-2 sm:gap-3" id="stageTabs">
-          <!-- Dynamically populated -->
-        </div>
-      </div>
-
-      <!-- ============================================================ -->
-      <!-- ACTIVE PROBLEM VIEW                                           -->
-      <!-- ============================================================ -->
-      <div id="problemSection" class="px-6 sm:px-8 py-6 sm:py-8">
-        <!-- Stage Title + Potential Points Pill -->
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <div>
-            <span id="stageLabel" class="text-xs font-mono font-bold uppercase tracking-wider text-[#2E6B56] dark:text-emerald-400">Problem 1 of 3 &bull; Warm-Up</span>
-          </div>
-          <div id="potentialPointsPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 text-xs font-mono font-bold text-[#2E6B56] dark:text-emerald-300">
-            <span>Worth</span>
-            <span id="potentialPointsValue">5</span>
-            <span id="potentialPointsUnit">pts</span>
-          </div>
-        </div>
-
-        <!-- Prompt & Math Box -->
-        <div id="promptBox" class="w-full py-7 px-4 sm:px-6 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-center text-base sm:text-lg leading-relaxed text-[#1E2A32] dark:text-slate-100 min-h-[120px] content-center overflow-x-auto">
-          <!-- KaTeX rendered here -->
-        </div>
-
-        <!-- Hint Status / Unlockable Hint Box -->
-        <div class="mt-4">
-          <div id="hintLockedBar" class="flex items-center justify-between px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-300 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
-            <span class="flex items-center gap-2">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-              </svg>
-              <span id="hintLockedText">Hint unlocks after 2 incorrect guesses (2 remaining)</span>
-            </span>
-          </div>
-
-          <button id="revealHintBtn" type="button" class="hidden w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 text-amber-800 dark:text-amber-200 text-xs font-semibold hover:bg-amber-100/70 dark:hover:bg-amber-950/50 transition-colors">
-            <span>💡</span>
-            <span id="revealHintLabel">Show Unlocked Hint</span>
-          </button>
-
-          <div id="hintContentBox" class="hidden mt-2.5 p-4 rounded-2xl bg-amber-50/75 dark:bg-amber-950/30 border border-amber-200/80 dark:border-amber-800/60 text-sm text-amber-900 dark:text-amber-100 animate-fade-in">
-            <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 mb-1">Hint</p>
-            <div id="hintText" class="leading-relaxed"></div>
-          </div>
-        </div>
-
-        <!-- Answer Form -->
-        <form id="answerForm" class="mt-5 space-y-3">
+        <form id="answerForm" class="panel p-3 sm:p-4">
           <div class="flex flex-col sm:flex-row gap-2.5">
-            <input
-              id="answerInput"
-              type="text"
-              autocomplete="off"
-              placeholder="Enter your answer (e.g. 4, -1/2, 3x^2)..."
-              class="flex-1 px-4 py-3.5 rounded-2xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-[#1E2A32] dark:text-white font-mono text-base placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#2E6B56]/40 focus:border-[#2E6B56] transition-all"
-            />
-            <button
-              id="submitBtn"
-              type="submit"
-              class="px-7 py-3.5 rounded-2xl bg-[#2E6B56] hover:bg-[#245745] text-white font-semibold text-sm shadow-sm active:scale-[0.98] transition-all shrink-0"
-            >
-              Submit Guess
-            </button>
+            <input id="answerInput" type="text" autocomplete="off" autocapitalize="off" placeholder="Answer, e.g. -1/2 or 3x^2" class="flex-1 min-w-0 px-4 py-3 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 text-[#1E2A32] dark:text-white font-mono text-base focus:outline-none focus:ring-2 focus:ring-[#2E6B56]/50" />
+            <button id="submitBtn" type="submit" class="px-6 py-3 rounded-xl bg-[#2E6B56] hover:bg-[#245745] text-white font-semibold text-sm shrink-0">Submit Answer</button>
           </div>
-          <div class="flex items-center justify-between text-xs text-slate-400 dark:text-slate-500 px-1">
+          <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 px-1 mt-2">
             <span>Spaces &amp; case are ignored.</span>
             <span id="wrongCounterLabel" class="font-mono">Incorrect guesses: 0</span>
           </div>
         </form>
-
-        <!-- Inline Feedback Banner -->
-        <div id="feedbackBanner" class="hidden mt-4 p-4 rounded-2xl text-sm font-medium animate-pop"></div>
-
-        <!-- Worked Solution Panel (shown after solving this stage) -->
-        <!-- Worked Solution Panel (shown after solving this stage) -->
-        <div id="solutionPanel" class="hidden mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 animate-fade-in">
-          <div class="mb-5 flex justify-end">
-            <button id="nextStageBtn" type="button" class="px-6 py-2.5 rounded-xl bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] font-semibold text-sm hover:opacity-90 transition-opacity shadow-sm">
-              Next Problem &rarr;
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between gap-2 mb-3">
-            <h3 class="font-serif text-lg font-bold text-[#1E2A32] dark:text-white">Worked Solution</h3>
-            <span id="earnedBadge" class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-[#2E6B56] dark:bg-emerald-950 dark:text-emerald-300"></span>
-          </div>
-          <div class="mb-2.5 text-sm text-slate-600 dark:text-slate-300">
-            Answer: <span id="officialAnswer" class="font-mono font-semibold text-[#1E2A32] dark:text-white bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded"></span>
-          </div>
-          <div id="solutionBody" class="p-4 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 text-sm sm:text-base leading-relaxed text-slate-800 dark:text-slate-200"></div>
-        </div>
-      </div>    <!-- closes #problemSection -->
-      <!-- ============================================================ -->
-      <!-- COMPLETION SUMMARY VIEW (after all 3 solved)                  -->
-      <!-- ============================================================ -->
-      <div id="completionSection" class="hidden px-6 sm:px-8 py-8 text-center animate-fade-in">
-        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-3xl mb-3">
-          🏔️
-        </div>
-        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#1E2A32] dark:text-white">Summit Reached!</h2>
-        <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">You completed all 3 problems in <span id="compDayLabel">Math 154 Ascent #1</span>.</p>
-
-        <div class="mt-6 inline-flex flex-col items-center px-8 py-4 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800">
-          <span class="text-xs font-mono uppercase tracking-wider text-slate-500">Your Peak Score</span>
-          <span class="font-mono text-4xl font-bold text-[#2E6B56] dark:text-emerald-400 mt-1">
-            <span id="compTotalScore">0</span><span class="text-lg text-slate-400"> / 15</span>
-          </span>
-        </div>
-
-        <!-- Breakdown of 3 problems -->
-        <div id="compBreakdown" class="mt-6 grid grid-cols-3 gap-2.5 text-center">
-          <!-- Populated dynamically -->
-        </div>
-
-        <!-- Share & Actions -->
-        <div class="mt-7 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <button id="shareResultsBtn" type="button" class="w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#2E6B56] hover:bg-[#245745] text-white font-semibold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-            </svg>
-            Share Results
-          </button>
-          <button id="reviewSolutionsBtn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-2xl border border-slate-300 dark:border-slate-700 text-sm font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors">
-            Review Solutions
-          </button>
-        </div>
-
-        <!-- Preview of Shareable Text -->
-        <pre id="sharePreviewBox" class="mt-5 mx-auto max-w-md p-3 rounded-xl bg-slate-100 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 font-mono text-xs text-slate-600 dark:text-slate-300 text-left whitespace-pre-wrap"></pre>
       </div>
-    </article>
 
-    <!-- Bottom Streak Stats Strip -->
-    <div class="mt-5 grid grid-cols-3 gap-3 text-center">
-      <div class="bg-white/80 dark:bg-[#162028]/80 rounded-2xl border border-slate-200/70 dark:border-slate-800 p-3.5">
-        <div id="miniStreak" class="font-mono text-xl sm:text-2xl font-bold">0</div>
-        <div class="text-[11px] uppercase tracking-wider text-slate-500 mt-0.5">Streak</div>
+      <!-- hints and solutions sit underneath the answer box -->
+      <div id="feedbackBanner" class="hidden mt-3 p-3.5 rounded-2xl text-sm font-medium"></div>
+
+      <div id="hintArea" class="mt-3">
+        <div id="hintLockedBar" class="panel px-4 py-2.5 text-xs text-slate-600 dark:text-slate-300">🔒 <span id="hintLockedText"></span></div>
+        <button id="revealHintBtn" type="button" class="hidden w-full panel px-4 py-2.5 text-xs font-semibold text-amber-800 dark:text-amber-200">💡 <span id="revealHintLabel">Show Unlocked Hint</span></button>
+        <div id="hintContentBox" class="hidden mt-2.5 panel p-4 text-sm">
+          <p class="text-[11px] font-mono font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300 mb-1">Hint</p>
+          <div id="hintText" class="leading-relaxed"></div>
+        </div>
       </div>
-      <div class="bg-white/80 dark:bg-[#162028]/80 rounded-2xl border border-slate-200/70 dark:border-slate-800 p-3.5">
-        <div id="miniMaxStreak" class="font-mono text-xl sm:text-2xl font-bold">0</div>
-        <div class="text-[11px] uppercase tracking-wider text-slate-500 mt-0.5">Best Streak</div>
+
+      <div id="solutionPanel" class="hidden mt-3 panel p-4 sm:p-5">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 class="font-serif text-lg font-bold">Worked Solution</h3>
+          <span id="earnedBadge" class="font-mono text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-[#2E6B56] dark:bg-emerald-950 dark:text-emerald-300"></span>
+        </div>
+        <div class="mb-2.5 text-sm">Answer: <span id="officialAnswer" class="font-mono font-semibold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded"></span></div>
+        <div id="solutionBody" class="p-3 rounded-xl bg-[#F7F8F6] dark:bg-slate-900/60 text-sm sm:text-base leading-relaxed"></div>
+        <div class="mt-4 flex justify-between gap-2">
+          <button id="prevStageBtn" type="button" class="hidden px-5 py-2.5 rounded-xl border-2 border-[#1E2A32] dark:border-slate-400 font-semibold text-sm">&larr; Previous Problem</button>
+          <button id="nextStageBtn" type="button" class="ml-auto px-5 py-2.5 rounded-xl bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] font-semibold text-sm">Next Problem &rarr;</button>
+        </div>
       </div>
-      <div class="bg-white/80 dark:bg-[#162028]/80 rounded-2xl border border-slate-200/70 dark:border-slate-800 p-3.5">
-        <div id="miniTotalAscents" class="font-mono text-xl sm:text-2xl font-bold">0</div>
-        <div class="text-[11px] uppercase tracking-wider text-slate-500 mt-0.5">Ascents</div>
+    </section>
+
+    <!-- SUMMARY -->
+    <section id="completionSection" class="hidden panel px-4 sm:px-7 py-6 text-center">
+      <div class="text-3xl">🏔️</div>
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold">Summit Reached!</h2>
+      <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">You completed all 3 problems in <span id="compDayLabel"></span>.</p>
+      <div class="mt-4 grid grid-cols-2 gap-3">
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-900 py-3">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500">Your Peak Score</div>
+          <div class="font-mono text-3xl font-bold text-[#2E6B56] dark:text-emerald-400"><span id="compTotalScore">0</span><span class="text-base text-slate-400"> / 15</span></div>
+        </div>
+        <div class="rounded-2xl bg-slate-100 dark:bg-slate-900 py-3">
+          <div class="text-[11px] font-mono uppercase tracking-wider text-slate-500">Total Time</div>
+          <div id="compTotalTime" class="font-mono text-3xl font-bold">—</div>
+        </div>
       </div>
-    </div>
+      <div id="compBreakdown" class="mt-3 grid grid-cols-3 gap-2.5"></div>
+      <div class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <div><div id="sumStreak" class="font-mono text-xl font-bold">0</div><div class="text-[11px] text-slate-500">Current streak</div></div>
+        <div><div id="sumMax" class="font-mono text-xl font-bold">0</div><div class="text-[11px] text-slate-500">Longest streak</div></div>
+        <div><div id="sumAvgTime" class="font-mono text-xl font-bold">—</div><div class="text-[11px] text-slate-500">Average time taken</div></div>
+        <div><div id="sumBestTime" class="font-mono text-xl font-bold">—</div><div class="text-[11px] text-slate-500">Shortest time taken</div></div>
+      </div>
+      <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
+        <button id="shareResultsBtn" type="button" class="w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#2E6B56] hover:bg-[#245745] text-white font-semibold text-sm">Share Results</button>
+        <button id="reviewSolutionsBtn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-2xl border-2 border-slate-300 dark:border-slate-600 text-sm font-medium">Review Solutions</button>
+      </div>
+      <pre id="sharePreviewBox" class="mt-4 mx-auto max-w-md p-3 rounded-xl bg-slate-100 dark:bg-slate-900 font-mono text-xs text-left whitespace-pre-wrap"></pre>
+    </section>
   </main>
 
   <!-- ============================================================ -->
@@ -582,17 +399,454 @@
     </div>
   </div>
 
-  <footer class="py-6 text-center text-xs text-slate-400 dark:text-slate-600">
+  <footer class="py-4 text-center text-xs text-white/80">
     Math 154 Ascent &bull; First-Year Calculus Daily Practice
   </footer>
 
   <script src="questions.js"></script>
   <script>
-    // =========================================================================
-    // 1. QUESTION BANK (loaded from questions.js) (Replace this array with exported JSON)
-    // =========================================================================
-    // DEFAULT_SETS is loaded from questions.js
+/* ===================== PIXEL-ART WORLD =====================
+   Altitude is measured in points: 5 points = one screen height. */
+const Scene = (() => {
+  const PPS = 5;                       // points per screen
+  const TOP = 17;                      // camera altitude at a perfect finish
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = x - xi, v = y - yi, s = u*u*(3-2*u), t = v*v*(3-2*v);
+    return lerp(lerp(hash(xi,yi), hash(xi+1,yi), s), lerp(hash(xi,yi+1), hash(xi+1,yi+1), s), t); };
 
+  let cv, ctx, W = 320, H = 240, PS = 3;
+  let skyC, mtnC, cam = 0, camFrom = 0, camTo = 0, camStart = 0, camDur = 1, dirty = true, night = false;
+  let gapFn = () => null, level = -1;
+  let trees = [], land = [], birds = [], flakes = [], clouds = [];
+
+  const yOf = a => (0.6 - (a - cam) / PPS) * H;       // altitude -> screen row
+  const altOf = y => cam + (0.6 - y / H) * PPS;       // screen row -> altitude
+  const mountain = () => {
+    const t = clamp(cam / TOP, 0, 1);
+    return { sy: lerp(0.31, 0.42, t) * H, half: lerp(0.56, 0.95, t) * W, ref: 0.75 * H, cx: W * 0.5 };
+  };
+  const halfAt = (m, y) => y < m.sy ? -1 : m.half * (y - m.sy) / (m.ref - m.sy);
+  const footAlt = x => 0.2 + 0.35 * noise(x / 40, 7) - 0.1;
+  const onGround = (x, y) => { const a = altOf(y), m = mountain(); return a < footAlt(x) || Math.abs(x - m.cx) < halfAt(m, y) - 6; };
+  const trailX = a => W * (0.5 + 0.15 * Math.sin(a * 1.15 + 1.9) * clamp(1 - a / 22, 0.25, 1));
+
+  /* ---------- pixel drawing helpers ---------- */
+  function kit(g, k = 1) {
+    const R = (x, y, w, h, c) => { g.fillStyle = c;
+      if (k === 1) return g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      const x0 = Math.round(x * k), y0 = Math.round(y * k);
+      g.fillRect(x0, y0, Math.max(1, Math.round((x + w) * k) - x0), Math.max(1, Math.round((y + h) * k) - y0)); };
+    const E = (cx, cy, rx, ry, c) => { for (let y = -Math.ceil(ry); y <= ry; y++) { const k = 1 - (y*y)/(ry*ry + 0.4); if (k <= 0) continue;
+      const half = rx * Math.sqrt(k); R(cx - half, cy + y, Math.max(1, half * 2), 1, c); } };
+    const L = (x0, y0, x1, y1, c, th = 1) => { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1-x0), Math.abs(y1-y0))));
+      for (let i = 0; i <= n; i++) R(lerp(x0,x1,i/n) - th/2 + 0.5, lerp(y0,y1,i/n) - th/2 + 0.5, th, th, c); };
+    const T = (p, c) => { const ys = p.map(q => q[1]); for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
+      const xs = []; for (let i = 0; i < p.length; i++) { const a = p[i], b = p[(i+1) % p.length];
+        if ((a[1] <= y + 0.5) !== (b[1] <= y + 0.5)) xs.push(a[0] + (y + 0.5 - a[1]) / (b[1] - a[1]) * (b[0] - a[0])); }
+      xs.sort((m, n) => m - n); for (let i = 0; i + 1 < xs.length; i += 2) R(xs[i], y, Math.max(1, xs[i+1] - xs[i]), 1, c); } };
+    return { R, E, L, T };
+  }
+  const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  function outline(c, col = [30, 24, 34]) {
+    const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height), p = d.data, w = c.width, h = c.height;
+    const solid = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) solid[i] = p[i*4+3] > 100;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y*w + x; if (solid[i]) continue;
+      if ((x && solid[i-1]) || (x < w-1 && solid[i+1]) || (y && solid[i-w]) || (y < h-1 && solid[i+w])) p.set([col[0], col[1], col[2], 230], i*4); }
+    g.putImageData(d, 0, 0); return c;
+  }
+  const cache = new Map();
+  const sprite = (key, w, h, draw, k = 1) => { let c = cache.get(key); if (!c) { c = canvas(w, h); draw(kit(c.getContext('2d'), k)); outline(c); cache.set(key, c); } return c; };
+
+  const ANIMAL_SCALE = 0.9;
+
+  /* ---------- land animals (face right, feet on the bottom row) ---------- */
+  const LAND = {
+    beaver: { band: [-0.7, 1.3], speed: 9,  anim: 'slap'  },
+    deer:   { band: [3.4, 7.4],  speed: 15, anim: 'graze' },
+    moose:  { band: [3.4, 7.4],  speed: 10, anim: 'graze' },
+    bear:   { band: [8.4, 12.4], speed: 9,  anim: 'roar'  },
+    wolf:   { band: [8.4, 12.4], speed: 17, anim: 'howl'  },
+    sheep:  { band: [13.4, 17.4], speed: 11, anim: 'graze' },
+    goat:   { band: [13.4, 17.4], speed: 11, anim: 'graze' },
+  };
+  function drawLand(kind, pose, f) {
+    const W_ = 48, H_ = 42, base = 40;
+    return sprite(`${kind}-${pose}-${f}`, W_, H_, ({ R, E, L, T }) => {
+      const step = pose === 'walk' ? [[2,-2,-2,2],[0,0,0,0],[-2,2,2,-2],[0,0,0,0]][f] : [0,0,0,0];
+      const leg = (x, len, w, c, i) => { L(x, base - len, x + step[i], base - 1, c, w); R(x + step[i] - w/2 + 0.5, base - 1, w + 1, 2, '#2a2024'); };
+      const graze = pose === 'graze', bite = graze && f % 2 ? 1 : 0;
+      if (kind === 'beaver') {
+        const up = pose === 'slap' ? [6, 9, 0, 0][f] : 0;
+        L(14, 34, 9, 37 - up, '#4a3128', 3); E(7, 37 - up, 6, 2.4, '#4a3128'); L(4, 37 - up, 10, 37 - up, '#6b4a3a');
+        E(21, 32, 10, 7, '#8a5a36'); E(22, 35, 7, 4, '#b98555');
+        E(31, 28, 6, 5.5, '#8a5a36'); E(35, 30, 3, 2.5, '#c99a6c'); R(28, 21, 3, 3, '#6b4228'); R(33, 26, 2, 2, '#14101a'); R(37, 28, 2, 2, '#3a2420'); R(35, 32, 2, 2, '#fff6dd');
+        R(16 + step[0]/2, 37, 4, 3, '#4a3128'); R(27 + step[1]/2, 37, 4, 3, '#4a3128');
+        if (pose === 'slap' && f >= 2) { for (const [x, y] of [[1,31],[4,28],[10,30],[13,33],[2,35]]) R(x, y + (f - 2) * 2, 2, 2, '#bfe6ff'); }
+        return;
+      }
+      if (kind === 'deer') {
+        const c = '#b57a45', d = '#8c5a33';
+        leg(13, 12, 2, d, 0); leg(27, 12, 2, d, 1); E(20, 25, 11, 6, c); E(20, 28, 8, 3, '#dcb68a'); E(9, 23, 2.5, 3, '#f4ead8');
+        leg(16, 12, 2, c, 2); leg(30, 12, 2, c, 3);
+        const hx = graze ? 36 : 34, hy = graze ? 33 + bite : 13;
+        L(28, 23, hx - 1, hy + 1, c, 5); E(hx + 1, hy, 4, 3.5, c); R(hx + 4, hy, 4, 3, c); R(hx + 7, hy, 2, 2, '#2a2024'); R(hx + 1, hy - 1, 2, 2, '#14101a');
+        T([[hx-3,hy-2],[hx-6,hy-6],[hx-1,hy-4]], c);
+        L(hx, hy - 3, hx - 2, hy - 10, '#e9d9b0'); L(hx - 1, hy - 7, hx + 2, hy - 10, '#e9d9b0'); L(hx + 2, hy - 3, hx + 6, hy - 8, '#e9d9b0');
+        return;
+      }
+      if (kind === 'moose') {
+        const c = '#5b3a2a', d = '#422a20';
+        leg(10, 16, 3, d, 0); leg(27, 16, 3, d, 1); E(19, 22, 13, 8, c); E(26, 18, 7, 6, c);
+        leg(14, 16, 3, '#6d4a35', 2); leg(31, 16, 3, '#6d4a35', 3);
+        const hx = graze ? 36 : 35, hy = graze ? 31 + bite : 14;
+        L(29, 19, hx, hy, c, 7); E(hx + 2, hy + 1, 4.5, 4, c); E(hx + 7, hy + 4, 4, 3.5, '#8a6248'); R(hx + 9, hy + 4, 2, 2, '#2a2024'); R(hx + 3, hy - 1, 2, 2, '#14101a');
+        L(hx, hy + 4, hx + 1, hy + 9, d, 2);
+        const a = '#d8c092';
+        T([[hx,hy-3],[hx-11,hy-7],[hx-12,hy-12],[hx-4,hy-9]], a); for (const k of [-11,-8,-5]) L(hx+k, hy-10, hx+k-1, hy-14, a, 2);
+        T([[hx+2,hy-3],[hx+10,hy-8],[hx+10,hy-11],[hx+4,hy-8]], a); for (const k of [6,9]) L(hx+k, hy-9, hx+k+1, hy-13, a, 2);
+        return;
+      }
+      if (kind === 'bear') {
+        const c = '#6a4330', d = '#4c2f22';
+        leg(12, 9, 5, d, 0); leg(28, 9, 5, d, 1); E(20, 27, 14, 10, c); E(27, 24, 8, 8, c);
+        leg(16, 9, 5, c, 2); leg(32, 9, 5, c, 3);
+        if (pose === 'roar') {                                   // head up, jaws open
+          const sh = f % 2;
+          E(34 + sh, 17, 7, 6.5, c); E(29 + sh, 12, 2.5, 2.5, c); E(35 + sh, 10, 2.5, 2.5, c);
+          T([[37+sh,13],[46+sh,9],[46+sh,13],[38+sh,18]], '#b58a62'); R(44 + sh, 8, 3, 3, '#1c1418');
+          T([[38+sh,19],[45+sh,15],[44+sh,23],[37+sh,23]], '#8c2f35'); T([[37+sh,22],[44+sh,22],[42+sh,26],[35+sh,23]], '#b58a62');
+          R(43 + sh, 15, 1, 2, '#fff'); R(41 + sh, 16, 1, 2, '#fff'); R(42 + sh, 21, 1, 2, '#fff'); R(34 + sh, 14, 2, 2, '#14101a');
+          if (f % 4 > 0) { L(46, 3, 47, 1, '#fff'); L(47, 19, 48, 19, '#fff'); L(46, 26, 47, 28, '#fff'); }
+          return;
+        }
+        E(35, 23, 7, 6.5, c); E(31, 17, 2.5, 2.5, c); E(38, 17, 2.5, 2.5, c); E(40, 25, 4, 3, '#b58a62'); R(43, 23, 2, 3, '#1c1418'); R(36, 21, 2, 2, '#14101a');
+        return;
+      }
+      if (kind === 'wolf') {
+        const c = '#8b909c', d = '#666a78', howl = pose === 'howl';
+        T([[11,24],[1,28],[2,33],[13,29]], d); R(1, 30, 4, 3, '#dfe2e8');
+        leg(14, 12, 3, d, 0); leg(28, 12, 3, d, 1); E(21, 27, 11, 5.5, c); E(21, 30, 8, 2.5, '#d5d8df');
+        leg(17, 12, 3, c, 2); leg(31, 12, 3, c, 3);
+        if (howl) { L(29, 26, 34, 17, c, 7); E(34, 16, 4.5, 4, c); T([[35,13],[40,3],[43,6],[38,17]], c); R(41, 3, 3, 2, '#1c1418'); L(39, 14, 42, 8, '#d5d8df', 2);
+          T([[30,15],[27,8],[34,13]], d); L(32, 16, 35, 15, '#14101a');
+          if (f % 4 > 0) { R(43, 1, 2, 2, '#fff'); if (f % 4 > 1) R(46, 6, 2, 2, '#fff'); } }
+        else { L(29, 27, 34, 21, c, 7); E(35, 20, 5.5, 5, c); T([[31,17],[32,9],[36,15]], d); T([[36,15],[40,9],[40,18]], c); R(38, 21, 8, 4, '#d5d8df'); R(44, 20, 3, 3, '#1c1418'); R(37, 18, 2, 2, '#f2c230'); }
+        return;
+      }
+      const goat = kind === 'goat', c = goat ? '#f2f0ea' : '#a98463', d = goat ? '#cfccc4' : '#846449';
+      leg(13, 11, 3, d, 0); leg(27, 11, 3, d, 1); E(20, 26, 11.5, 7, c);
+      if (goat) { E(25, 23, 6, 5, c); L(14, 30, 26, 31, d, 2); } else E(10, 25, 3, 5, '#f1e6d2');
+      leg(17, 11, 3, c, 2); leg(30, 11, 3, c, 3);
+      const hx = graze ? 36 : 34, hy = graze ? 32 + bite : 17;
+      L(28, 25, hx, hy, c, 6); E(hx + 1, hy, 4.5, 4, c); R(hx + 4, hy, 4, 4, c); R(hx + 7, hy + 1, 2, 2, '#2a2024'); R(hx + 2, hy - 1, 2, 2, '#14101a');
+      if (goat) { L(hx - 1, hy - 3, hx - 3, hy - 9, '#3b353b', 2); L(hx + 2, hy - 3, hx + 2, hy - 9, '#3b353b', 2); L(hx + 4, hy + 4, hx + 3, hy + 8, c, 2); }
+      else { const h = '#dcc393'; L(hx, hy - 4, hx - 5, hy - 6, h, 3); L(hx - 5, hy - 6, hx - 7, hy - 1, h, 3); L(hx - 7, hy - 1, hx - 4, hy + 3, h, 3); L(hx - 4, hy + 3, hx - 1, hy + 1, h, 2); }
+    }, ANIMAL_SCALE);
+  }
+
+  /* ---------- birds ---------- */
+  const BIRDS = {
+    seagull:  { s: 1.0,  body:'#f6f7fa', wing:'#b9c2cf', tip:'#23232c', beak:'#f4b731', v: 20 },
+    songbird: { s: 0.6,  body:'#f0c531', wing:'#5b4a32', tip:'#33291c', head:'#f0c531', beak:'#d96f27', v: 26, fast: 1 },
+    magpie:   { s: 0.85, body:'#1d1f2b', wing:'#2b5d8c', tip:'#f4f4f6', belly:'#f4f4f6', beak:'#14141a', tail: 9, v: 22 },
+    crow:     { s: 0.9,  body:'#23222d', wing:'#353448', tip:'#15141c', beak:'#4a4854', v: 19 },
+    heron:    { s: 1.25, body:'#7f9ab8', wing:'#5c789a', tip:'#2c3a52', head:'#e8edf2', beak:'#e3a52f', neck: 7, legs: 1, v: 13 },
+    pigeon:   { s: 0.75, body:'#9aa0ae', wing:'#7a8092', tip:'#3c3f4c', head:'#66788e', belly:'#b9bdc8', beak:'#e8c4b0', v: 24, group: 1, fast: 1 },
+    goldeneagle: { s: 1.4, body:'#5a3a24', wing:'#6e4a2c', tip:'#2f1d12', head:'#c9983f', beak:'#f0c33c', v: 17, soar: 1 },
+    snowowl:  { s: 1.1,  body:'#f7f7f4', wing:'#e8e9e6', tip:'#9a9ea6', face:'#ffffff', beak:'#3c3a40', v: 14 },
+    barnowl:  { s: 1.0,  body:'#d9a45c', wing:'#bd8844', tip:'#7a5630', belly:'#fbf3e2', face:'#fdf8ee', beak:'#d6b290', v: 14 },
+    vulture:  { s: 1.4,  body:'#33261f', wing:'#2a1f1a', tip:'#8d8177', head:'#c4453c', beak:'#e9ddc8', v: 12, soar: 1 },
+    crane:    { s: 1.35, body:'#b3afaa', wing:'#97928e', tip:'#56504e', crown:'#c93a34', beak:'#4a4446', neck: 8, legs: 1, v: 14 },
+    falcon:   { s: 0.95, body:'#4a586e', wing:'#3c485c', tip:'#232a38', head:'#262b36', belly:'#eadfc8', beak:'#f0c33c', v: 34, soar: 1 },
+    redtail:  { s: 1.15, body:'#7b4a2c', wing:'#68402a', tip:'#33211a', belly:'#ecdab8', tailc:'#c2502a', beak:'#f0c33c', v: 18, soar: 1 },
+    pelican:  { s: 1.45, body:'#f4f1ea', wing:'#e3dfd6', tip:'#2b2930', beak:'#f08a2c', pouch:'#f6b64a', neck: 3, v: 13 },
+    goose:    { s: 1.15, body:'#8a735c', wing:'#6f5b47', tip:'#3b3028', head:'#17161c', belly:'#d9cfc0', cheek:'#ffffff', beak:'#17161c', neck: 6, v: 19, group: 1 },
+    mallard:  { s: 0.95, body:'#9b8e84', wing:'#77685e', tip:'#3b55a8', head:'#1f8a58', collar:'#ffffff', belly:'#cfc6bc', beak:'#f2c12e', neck: 3, v: 22, group: 1, fast: 1 },
+  };
+  const POOLS = [['seagull','songbird','magpie','crow','heron'], ['pigeon','goldeneagle','snowowl','barnowl'],
+                 ['vulture','crane','falcon','redtail'], ['pelican','goose','mallard']];
+  function drawBird(kind, f) {
+    const b = BIRDS[kind], s = b.s;
+    return sprite(`${kind}-${f}`, 56, 44, ({ R, E, L, T }) => {
+      const cx = 24, cy = 22, lift = [-11, -4, 8, -4][f] * s;
+      T([[cx+1,cy-1],[cx-3*s,cy+lift*0.8-1],[cx+4*s,cy-2]], b.tip);                          // far wing
+      if (b.legs) { L(cx-5*s, cy+2, cx-17*s, cy+5, '#3d3438'); L(cx-4*s, cy+4, cx-15*s, cy+8, '#3d3438'); }
+      const tl = (b.tail || 4) * s; T([[cx-6*s,cy-2],[cx-6*s-tl,cy-3],[cx-6*s-tl,cy+3],[cx-6*s,cy+2]], b.tailc || (b.tail ? b.body : b.wing));
+      E(cx, cy, 8*s, 4*s, b.body); if (b.belly) E(cx+1, cy+1.8*s, 6*s, 2*s, b.belly);
+      const n = (b.neck || 0) * s, hx = cx + 7*s + n, hy = cy - 2*s - n*0.35, neckC = b.head && b.neck && kind === 'goose' ? b.head : b.body;
+      if (n) L(cx + 5*s, cy - s, hx, hy, neckC, Math.max(2, Math.round(2.5*s)));
+      const hr = (b.face ? 4.6 : 3.2) * s; E(hx, hy, hr, hr * 0.92, b.head || b.body);
+      if (b.collar) L(hx - 3*s, hy + 3*s, hx + s, hy + 2*s, b.collar);
+      if (b.face) { E(hx+s, hy, 3.4*s, 3.2*s, b.face); R(hx, hy-1, 2, 2, '#14101a'); R(hx+3*s, hy-1, 2, 2, '#14101a'); R(hx+2*s-0.5, hy+1, 2, 2, b.beak); }
+      else { const bl = (b.neck ? 5 : 3) * s + (b.pouch ? 5 : 0);
+        T([[hx+2*s,hy-1.6*s],[hx+2*s+bl,hy+0.4],[hx+2*s,hy+1.4*s]], b.beak); if (b.pouch) T([[hx+2*s,hy+1],[hx+2*s+bl-1,hy+1],[hx+3*s,hy+6]], b.pouch);
+        R(hx + s*0.6, hy - 1.4*s, s < 0.8 ? 1 : 2, s < 0.8 ? 1 : 2, kind === 'goose' ? '#fff' : '#14101a'); }
+      if (b.cheek) E(hx - 0.5, hy + 1.2, 1.8, 1.5, b.cheek);
+      if (b.crown) R(hx - 1, hy - 3.5*s, 3*s, 2, b.crown);
+      const span = [[cx-5*s,cy-1],[cx-9*s,cy+lift],[cx-3*s,cy+lift*0.9],[cx+4*s,cy-1],[cx,cy+2]];
+      T(span, b.wing);                                                                       // near wing
+      T([[cx-9*s,cy+lift],[cx-3*s,cy+lift*0.9],[cx-4.5*s,cy+lift*0.55],[cx-8*s,cy+lift*0.62]], b.tip);
+    }, ANIMAL_SCALE);
+  }
+
+  /* ---------- trees & cabin ---------- */
+  function drawTree(size, snow, hue) {
+    return sprite(`tree-${size}-${snow}-${hue}`, size + 4, Math.round(size * 1.5) + 4, ({ R, T }) => {
+      const w = size, h = Math.round(size * 1.5), cx = w/2 + 2, tiers = 4;
+      const greens = [['#1f5c45','#2f7a57'], ['#17483f','#256150'], ['#2b6b3f','#468c4c']][hue];
+      R(cx - 1.5, h - 5, 3, 7, '#5a3b2a');
+      for (let i = tiers - 1; i >= 0; i--) {
+        const top = 2 + i * h * 0.19, bot = top + h * 0.36, hw = w/2 * (0.45 + 0.55 * (i + 1) / tiers);
+        T([[cx, top], [cx + hw, bot], [cx - hw, bot]], greens[0]); T([[cx, top], [cx, bot], [cx - hw, bot]], greens[1]);
+        if (snow) { const k = snow === 2 ? 0.6 : 0.34; T([[cx, top], [cx + hw*k, top + (bot-top)*k], [cx, top + (bot-top)*k*0.7], [cx - hw*k, top + (bot-top)*k]], '#f4f9ff');
+          if (snow === 2) { R(cx - hw + 1, bot - 1, hw*0.5, 1, '#e4eefb'); R(cx + hw*0.4, bot - 1, hw*0.5, 1, '#c9d9ee'); } }
+      }
+    });
+  }
+  function drawCabin() {
+    return sprite('cabin', 64, 50, ({ R, T, E, L }) => {
+      R(44, 8, 6, 14, '#7d6a68'); R(43, 7, 8, 3, '#5d4e50');
+      R(10, 24, 44, 24, '#8a5634'); for (let y = 27; y < 48; y += 4) R(10, y, 44, 1, '#5e3822');
+      for (let y = 25; y < 47; y += 4) { R(8, y, 4, 3, '#a8704a'); R(52, y, 4, 3, '#a8704a'); }
+      T([[3,26],[32,6],[61,26]], '#a3403a'); L(3, 26, 32, 6, '#f4f9ff', 3); L(32, 6, 61, 26, '#dbe7f5', 3); T([[14,26],[32,13],[50,26]], '#764427');
+      R(27, 33, 11, 15, '#4a2c1c'); R(35, 40, 2, 2, '#f2c94c');
+      for (const x of [15, 42]) { R(x, 31, 9, 9, '#4a2c1c'); R(x+1, 32, 7, 7, '#ffd66b'); R(x+4, 32, 1, 7, '#8a5634'); R(x+1, 35, 7, 1, '#8a5634'); }
+      R(29, 19, 6, 5, '#ffd66b');
+    });
+  }
+  const cabinX = () => Math.round(Math.max(34, W * 0.24));
+  const CABIN_A = -0.55, pondX = () => W * 0.74, POND_A = -0.35;
+
+  /* ---------- background layers ---------- */
+  const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  const ZONES = [[-9, '#6fae4c','#5f9a43'], [1.6, '#4f8a4a','#42753f'], [5.5, '#7c8a55','#69784c'], [9, '#83808a','#6d6a78'], [12.5, '#c3cede','#a9b6cc'], [14.5, '#eef4fc','#cdddf0']]
+    .map(([a, x, y]) => [a, rgb(x), rgb(y)]);
+
+  function paintBackground() {
+    const t = clamp(cam / TOP, 0, 1), sg = skyC.getContext('2d'), k = kit(sg);
+    const top = night ? mix(rgb('#0b1026'), rgb('#050818'), t) : mix(rgb('#5aa9e6'), rgb('#2d5fb0'), t);
+    const bot = night ? mix(rgb('#2c3a68'), rgb('#3a3560'), t) : mix(rgb('#cdeeff'), rgb('#ffd9c0'), t);
+    const bands = 22; for (let i = 0; i < bands; i++) { k.R(0, i*H/bands, W, H/bands + 1, `rgb(${mix(top, bot, i/(bands-1)).map(Math.round)})`); }
+    if (night) for (let i = 0; i < W*H/700; i++) k.R(hash(i,1)*W, hash(i,2)*H*0.7, 1, 1, '#dfe8ff');
+    k.E(W*0.82, H*0.16, 11, 11, night ? '#eef1ff' : '#fff3b0');
+    for (const [base, amp, col, par, seed] of [[0.5, 0.2, night ? '#27345c' : '#9dc0e0', 0.22, 3], [0.6, 0.15, night ? '#1d2849' : '#7ba3c9', 0.42, 11]]) {
+      for (let x = 0; x < W; x += 2) {
+        const n = noise(x/34, seed)*0.7 + noise(x/11, seed+1)*0.22 + noise(x/4, seed+2)*0.08;
+        const y = H * (base - amp*n*1.6 + amp*0.4 + t*par);
+        k.R(x, y, 2, H - y + 1, col); if (n > 0.55) k.R(x, y, 2, (n - 0.55)*40 + 2, night ? '#8f9cc4' : '#eef6ff');
+      }
+    }
+    const g = mtnC.getContext('2d'), img = g.createImageData(W, H), p = img.data, m = mountain();
+    const scroll = Math.round(cam * H / PPS), dim = night ? [0.45, 0.5, 0.72] : [1, 1, 1];
+    for (let y = 0; y < H; y++) {
+      const a = altOf(y), wy = y - scroll;
+      const jl = (noise(wy/13, 2) - 0.5)*16 + (noise(wy/4, 4) - 0.5)*5, jr = (noise(wy/13, 9) - 0.5)*16 + (noise(wy/4, 6) - 0.5)*5;
+      const half = halfAt(m, y), tx = trailX(a);
+      for (let x = 0; x < W; x++) {
+        const meadow = a < footAlt(x);
+        const dx = x - m.cx;
+        if (!meadow && !(half >= 0 && dx > -half - jl*Math.min(1, half/20) && dx < half + jr*Math.min(1, half/20))) continue;
+        const r = hash(x, wy);
+        const za = a + (noise(x/9, wy/7) - 0.5)*2.2 + (r - 0.5)*0.35;
+        let z = ZONES[0]; for (const q of ZONES) if (za >= q[0]) z = q;
+        let c = noise(x/14, wy/6) > 0.52 ? z[2] : z[1];
+        let shade = 1;
+        if (!meadow) {
+          const ridge = (noise(wy/22, 15) - 0.5)*28 + (y - m.sy)*0.16;
+          shade = dx > ridge ? 0.74 : 1;
+          if (noise(x/5 + wy/9, wy/3.2) > 0.73) shade *= 0.86;
+          const cap = y - m.sy - (noise(x/7, 21)*0.11 + 0.055)*H;
+          if (cap < 0 || (a > 10.5 && noise(x/16, wy/8) > lerp(0.82, 0.55, clamp((a - 10.5)/4, 0, 1)))) c = ZONES[5][1];
+        } else if (a > footAlt(x) - 0.07) shade = 1.18;
+        if (r > 0.965) shade *= 1.14; else if (r < 0.03) shade *= 0.86;
+        if (meadow && r > 0.993) c = r > 0.9965 ? [255, 235, 120] : [255, 170, 190];
+        const d = Math.abs(x - tx + (noise(wy/5, 30) - 0.5)*3);
+        if (d < 2.6 && y > m.sy + 8) c = a > 13.5 ? [176, 190, 214] : (r > 0.8 ? [170, 130, 88] : [198, 160, 112]);
+        const i = (y*W + x)*4;
+        p[i] = c[0]*shade*dim[0]; p[i+1] = c[1]*shade*dim[1]; p[i+2] = c[2]*shade*dim[2]; p[i+3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const gk = kit(g);
+    const fx = m.cx, fy = m.sy;                                       // summit flag
+    gk.R(fx, fy - 14, 1, 16, '#4a3428'); gk.T([[fx+1,fy-14],[fx+12,fy-10],[fx+1,fy-6]], '#e24b4b');
+    const py = yOf(POND_A);
+    if (py > -20 && py < H + 20) { gk.E(pondX(), py, Math.min(46, W*0.2), 10, night ? '#1d3a66' : '#3f8fc4'); gk.E(pondX() - 6, py - 2, Math.min(30, W*0.13), 4, night ? '#2b4d80' : '#6fb6de');
+      for (let i = 0; i < 9; i++) gk.R(pondX() + 18 - i*3, py + 4 + (i%3) - 1, 2, 2, '#7a5134'); }
+    dirty = false;
+  }
+
+  /* ---------- world population ---------- */
+  function plantTrees() {
+    trees = [];
+    for (let a = -1.9; a < 17.5; a += 0.5) {
+      const dens = a < 1 ? 1 : clamp(1 - (a - 1)/15, 0.07, 1);
+      const n = Math.round(dens * 8 * Math.max(0.7, W/260) + Math.random() - 0.5);
+      for (let i = 0; i < n; i++) {
+        const alt = a + rnd(0, 0.5), x = rnd(0, 1);
+        trees.push({ x, a: alt, size: Math.round(rnd(11, alt < 1 ? 24 : 20) / 2) * 2, snow: alt > 12.5 ? 2 : alt > 8 ? 1 : 0, hue: irnd(0, 2) });
+      }
+    }
+  }
+  function populate() {
+    land = [];
+    const add = (kinds, n) => { for (let i = 0; i < n; i++) { const kind = pick(kinds), [lo, hi] = LAND[kind].band;
+      land.push({ kind, x: rnd(0.12, 0.88), a: rnd(lo, Math.min(hi, lo + (hi - lo)*0.75)), dir: pick([-1, 1]), vx: 0, va: 0, state: 'walk', t: rnd(0.2, 1.2), age: rnd(0, 9) }); } };
+    add(['beaver'], irnd(2, 3)); add(['moose', 'deer'], irnd(3, 4)); add(['bear'], 1); add(['wolf'], irnd(2, 3)); add(['sheep', 'goat'], irnd(3, 4));
+  }
+  function setLevel(n) {
+    n = clamp(n, 0, 3); if (n === level) return; level = n; birds = [];
+    const pool = [...POOLS[n]].sort(() => Math.random() - 0.5).slice(0, irnd(3, Math.min(4, POOLS[n].length)));
+    pool.forEach((kind, i) => {
+      const b = BIRDS[kind], dir = pick([-1, 1]), x = rnd(0.05, 0.95), y = 0.07 + (i + Math.random()*0.7) * 0.5 / pool.length;
+      const count = b.group ? irnd(1, 3) : (kind === 'songbird' ? 2 : 1);
+      for (let j = 0; j < count; j++) birds.push({ kind, dir, x: x - dir*j*0.07, y: y + (j % 2 ? 0.035 : 0)*(j ? 1 : 0) + j*0.008, v: b.v*(b.group ? 1 : rnd(0.85, 1.15)), ph: rnd(0, 9) });
+    });
+  }
+
+  /* ---------- simulation ---------- */
+  function stepLand(o, dt) {
+    const sp = LAND[o.kind], [lo, hi] = sp.band;
+    o.t -= dt; o.age += dt;
+    if (o.t <= 0) {
+      if (o.state === 'walk' && sp.anim && Math.random() < 0.5) { o.state = 'anim'; o.t = o.kind === 'beaver' ? 1.2 : 1.8; o.age = 0; }
+      else {
+        o.state = 'walk'; o.t = rnd(1, 2.5);
+        const ang = rnd(0, Math.PI*2);
+        o.vx = Math.cos(ang) * sp.speed; o.va = Math.sin(ang) * sp.speed * 0.6;
+        const gap = gapFn();
+        if (gap !== null) { const want = clamp(altOf(gap / PS) - 0.15, lo, hi);
+          if (Math.abs(want - o.a) > 0.25 && Math.random() < 0.75) o.va = Math.sign(want - o.a) * sp.speed * rnd(0.45, 0.9); }
+        if (Math.abs(o.vx) > 1) o.dir = Math.sign(o.vx);
+      }
+    }
+    if (o.state !== 'walk') return;
+    o.x += o.vx * dt / W; o.a += o.va * dt * PPS / H;
+    if (o.a < lo || o.a > hi) { o.a = clamp(o.a, lo, hi); o.va *= -1; }
+    let minX = 20, maxX = W - 20;
+    const y = yOf(o.a), m = mountain();
+    if (o.a >= footAlt(o.x*W) && y > -40 && y < H + 40) { const h = Math.max(4, halfAt(m, y) - 12); minX = Math.max(minX, m.cx - h); maxX = Math.min(maxX, m.cx + h); }
+    if (o.x*W < minX) { o.x = minX / W; o.vx = Math.abs(o.vx); o.dir = 1; }
+    if (o.x*W > maxX) { o.x = maxX / W; o.vx = -Math.abs(o.vx); o.dir = -1; }
+  }
+
+  let last = 0;
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+    if (cam !== camTo) { const u = clamp((now - camStart) / camDur, 0, 1), e = u < 0.5 ? 4*u*u*u : 1 - Math.pow(-2*u + 2, 3)/2; cam = u >= 1 ? camTo : lerp(camFrom, camTo, e); dirty = true; }
+    if (dirty) paintBackground();
+    ctx.drawImage(skyC, 0, 0);
+    ctx.globalAlpha = night ? 0.25 : 0.85;
+    for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 40) c.x = -60; const y = c.y*H + cam*H/PPS*0.12; const yy = ((y % (H*1.1)) + H*1.1) % (H*1.1);
+      const k = kit(ctx); k.E(c.x, yy, c.r*2, c.r*0.7, '#ffffff'); k.E(c.x - c.r*0.5, yy - c.r*0.5, c.r, c.r*0.8, '#ffffff'); k.E(c.x + c.r*0.8, yy - c.r*0.3, c.r*0.8, c.r*0.6, '#ffffff'); }
+    ctx.globalAlpha = 1;
+    ctx.drawImage(mtnC, 0, 0);
+
+    const list = [];
+    const cx = cabinX(), cy = yOf(CABIN_A);
+    for (const t of trees) {
+      const x = t.x * W, y = yOf(t.a);
+      if (y < -4 || y > H + 50 || !onGround(x, y)) continue;
+      if (Math.abs(x - cx) < 46 && t.a > CABIN_A - 1.1 && t.a < CABIN_A + 0.55) continue;
+      if (Math.abs(x - pondX()) < 46 && Math.abs(t.a - POND_A) < 0.45) continue;
+      if (Math.abs(x - trailX(t.a)) < 9) continue;
+      list.push({ y, draw: () => { const s = drawTree(t.size, t.snow, t.hue); ctx.drawImage(s, Math.round(x - s.width/2), Math.round(y - s.height + 2)); } });
+    }
+    if (cy > -10 && cy < H + 60) list.push({ y: cy, draw: () => {
+      ctx.drawImage(drawCabin(), Math.round(cx - 32), Math.round(cy - 48));
+      for (let i = 0; i < 6; i++) { const u = (now/2600 + i/6) % 1; ctx.globalAlpha = 0.6*(1 - u); kit(ctx).E(cx + 15 + Math.sin(u*6 + i)*3 + u*9, cy - 43 - u*26, 2 + u*4, 2 + u*3, '#eef2f8'); ctx.globalAlpha = 1; }
+    } });
+    for (const o of land) {
+      stepLand(o, dt);
+      const x = o.x * W, y = yOf(o.a);
+      if (y < -5 || y > H + 45) continue;
+      list.push({ y, draw: () => {
+        const sp = LAND[o.kind], pose = o.state === 'walk' ? 'walk' : sp.anim;
+        const f = pose === 'walk' ? Math.floor(o.age*7) % 4 : pose === 'slap' ? Math.min(3, Math.floor(o.age*5)) % 4 : Math.floor(o.age*3.5) % 4;
+        const s = drawLand(o.kind, pose, f);
+        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.dir, 1);
+        ctx.fillStyle = 'rgba(10,20,30,.22)'; ctx.fillRect(-11, -1, 22, 3); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(40 * ANIMAL_SCALE)); ctx.restore();
+      } });
+    }
+    list.sort((p, q) => p.y - q.y).forEach(e => e.draw());
+
+    for (const b of birds) {                                           // birds are always in front of the trees
+      const sp = BIRDS[b.kind]; b.x += b.dir * b.v * dt / W; b.ph += dt;
+      if (b.x > 1.2) b.x = -0.2; if (b.x < -0.2) b.x = 1.2;
+      const flapping = !sp.soar || (b.ph % 4) < 1.4;
+      const f = flapping ? Math.floor(b.ph * (sp.fast ? 11 : 6)) % 4 : 1;
+      const s = drawBird(b.kind, f);
+      ctx.save(); ctx.translate(Math.round(b.x*W), Math.round(b.y*H + Math.sin(b.ph*(sp.fast ? 3 : 1.4))*4)); ctx.scale(b.dir, 1); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(22 * ANIMAL_SCALE)); ctx.restore();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.85)';
+    for (const f of flakes) { f.y += f.v*dt; f.x += Math.sin(now/900 + f.p)*4*dt + 2*dt; if (f.y > H) { f.y = -2; f.x = Math.random()*W; } if (f.x > W) f.x = 0; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
+    requestAnimationFrame(frame);
+  }
+
+  function resize() {
+    PS = clamp(Math.round(Math.min(innerHeight/270, innerWidth/170)), 2, 5);
+    const w = Math.ceil(innerWidth / PS), h = Math.ceil(innerHeight / PS);
+    if (w === W && h === H && skyC) return;
+    const widthChanged = Math.abs(w - W) > 20 || !trees.length;
+    W = w; H = h; cv.width = W; cv.height = H; ctx.imageSmoothingEnabled = false;
+    skyC = canvas(W, H); mtnC = canvas(W, H); dirty = true;
+    if (widthChanged) plantTrees();
+    flakes = Array.from({ length: Math.round(W*H/1700) }, () => ({ x: Math.random()*W, y: Math.random()*H, v: rnd(7, 18), p: rnd(0, 9), s: Math.random() < 0.12 ? 2 : 1 }));
+  }
+
+  return {
+    init(el, gap) {
+      cv = el; ctx = cv.getContext('2d'); gapFn = gap; resize(); populate(); setLevel(0);
+      clouds = [0.1, 0.3, 0.55, 0.8].map(y => ({ x: rnd(0, W), y, r: rnd(7, 13), v: rnd(2, 5) }));
+      addEventListener('resize', resize); requestAnimationFrame(frame);
+    },
+    setCamera(points, instant) {
+      if (points === camTo) return;
+      if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { cam = camTo = points; dirty = true; return; }
+      camFrom = cam; camTo = points; camStart = performance.now(); camDur = 700 + Math.min(1300, Math.abs(points - cam)*260);
+    },
+    setLevel,
+    setNight(v) { night = v; dirty = true; },
+    get camera() { return camTo; },
+    get birds() { return birds.map(b => b.kind); },
+  };
+})();
+
+/* ===================== CHIMES & JINGLES (synthesised, no audio files) ===================== */
+const Sound = (() => {
+  let ac, muted = false;
+  try { muted = localStorage.getItem('math154_ascent_muted') === '1'; } catch (e) {}
+  function note(freq, at, dur, type = 'triangle', vol = 0.14) {
+    const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+  }
+  const TUNES = {
+    begin:   () => [392, 523, 659, 784].forEach((f, i) => note(f, i*0.11, i === 3 ? 0.7 : 0.25)),
+    next:    () => { note(587, 0, 0.2); note(784, 0.1, 0.2); note(880, 0.2, 0.45); },
+    correct: () => { [523, 659, 784, 1047].forEach((f, i) => note(f, i*0.08, 0.5, 'sine', 0.16)); note(1568, 0.34, 0.7, 'sine', 0.07); },
+    wrong:   () => { note(330, 0, 0.22, 'sine', 0.16); note(262, 0.16, 0.45, 'sine', 0.16); },
+    summary: () => { [[523,0],[523,.14],[523,.28],[659,.42],[784,.7],[659,.9],[1047,1.08]].forEach(([f, t], i) => note(f, t, i === 6 ? 1 : 0.24, 'square', 0.06));
+                     [262, 330, 392].forEach(f => note(f, 1.08, 1.1, 'triangle', 0.08)); },
+  };
+  return {
+    play(name) {
+      if (muted) return;
+      try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); TUNES[name](); } catch (e) {}
+    },
+    get muted() { return muted; },
+    toggle() { muted = !muted; try { localStorage.setItem('math154_ascent_muted', muted ? '1' : '0'); } catch (e) {} return muted; },
+  };
+})();
+  </script>
+  <script>
     // =========================================================================
     // 2. EXACT SCORING FORMULA & HELPERS
     // =========================================================================
@@ -628,7 +882,7 @@
       THEME: 'math154_ascent_theme_v1',
     };
 
-    const EPOCH_DATE = new Date('2027-01-04T00:00:00'); // Anchor date for Ascent #1
+    const EPOCH_DATE = new Date('2026-12-19T00:00:00'); // Anchor date for Ascent #1
 
     function getLocalDateKey(date = new Date()) {
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -636,12 +890,18 @@
 
     function getAscentNumber(date = new Date()) {
       const todayStart = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-      const diff = Math.floor((todayStart - EPOCH_DATE) / 86400000) + 1;
+      const diff = Math.round((todayStart - EPOCH_DATE) / 86400000) + 1;
       return Math.max(1, diff);
     }
 
     function loadSets() {
-      // Always read directly from questions.js so students get your latest edits immediately
+      try {
+        const s = localStorage.getItem(STORAGE_KEYS.SETS);
+        if (s) {
+          const parsed = JSON.parse(s);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+      } catch (e) {}
       return JSON.parse(JSON.stringify(DEFAULT_SETS));
     }
 
@@ -655,6 +915,12 @@
         if (s) return JSON.parse(s);
       } catch (e) {}
       return { currentStreak: 0, maxStreak: 0, totalAscents: 0, lastCompletedDate: null };
+    }
+
+    // a streak that skipped a day is over
+    function expireStreak() {
+      const y = new Date(); y.setDate(y.getDate() - 1);
+      if (stats.lastCompletedDate !== getLocalDateKey() && stats.lastCompletedDate !== getLocalDateKey(y)) stats.currentStreak = 0;
     }
 
     function saveStats(stats) {
@@ -675,6 +941,7 @@
 
     let dailySets = loadSets();
     let stats = loadStats();
+    expireStreak();
     let allProgress = loadAllProgress();
 
     const todayKey = getLocalDateKey();
@@ -684,7 +951,8 @@
     let activeSetIndex = todaySetIndex;
     let isArchiveMode = false;
     let activeStageIndex = 0; // 0, 1, or 2
-    let showSummaryOverride = false;
+    let view = 'home';        // 'home' | 'problem' | 'summary'
+    let reviewing = false;
 
     function getCurrentProgressKey() {
       return isArchiveMode ? `archive_${dailySets[activeSetIndex].id}` : `daily_${todayKey}`;
@@ -735,6 +1003,7 @@
     function applyTheme(theme) {
       document.documentElement.classList.toggle('dark', theme === 'dark');
       localStorage.setItem(STORAGE_KEYS.THEME, theme);
+      Scene.setNight(theme === 'dark');
     }
 
     const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME) ||
@@ -745,205 +1014,102 @@
       applyTheme(document.documentElement.classList.contains('dark') ? 'light' : 'dark');
     });
 
-    // Update SVG Mountain Trail & Climber Marker
-    function updateMountain(totalScore, isAllComplete) {
-      const clamped = Math.max(0, Math.min(15, totalScore));
-      const fraction = clamped / 15;
-
-      document.getElementById('elevationValue').textContent = formatScore(clamped);
-
-      const trail = document.getElementById('progressTrail');
-      const climber = document.getElementById('climberGroup');
-      const flag = document.getElementById('summitFlag');
-
-      if (!trail || typeof trail.getTotalLength !== 'function') return;
-      const len = trail.getTotalLength();
-      trail.style.strokeDasharray = len;
-      trail.style.strokeDashoffset = len * (1 - fraction);
-
-      const pt = trail.getPointAtLength(len * fraction);
-      climber.setAttribute('transform', `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`);
-
-      if (isAllComplete) {
-        flag.classList.remove('opacity-40');
-        flag.classList.add('opacity-100', 'summit-flag-cloth');
-      } else {
-        flag.classList.add('opacity-40');
-        flag.classList.remove('opacity-100', 'summit-flag-cloth');
-      }
-    }
-
     function launchConfetti() {
-      const colors = ['#2E6B56', '#6EE7B7', '#3B6E8C', '#F59E0B', '#E2E8F0'];
-      const originX = window.innerWidth / 2;
-      const originY = 200;
-      for (let i = 0; i < 28; i++) {
+      const colors = ['#2E6B56', '#6EE7B7', '#3B6E8C', '#F59E0B', '#F472B6', '#FFFFFF'];
+      for (let i = 0; i < 70; i++) {
         const dot = document.createElement('div');
         dot.className = 'confetti-dot';
-        dot.style.left = `${originX}px`;
-        dot.style.top = `${originY}px`;
+        dot.style.left = `${window.innerWidth / 2}px`;
+        dot.style.top = `${window.innerHeight * 0.38}px`;
         dot.style.backgroundColor = colors[i % colors.length];
-        const angle = Math.random() * Math.PI * 2;
-        const dist = 60 + Math.random() * 140;
+        const angle = Math.random() * Math.PI * 2, dist = 60 + Math.random() * 240;
         dot.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
-        dot.style.setProperty('--dy', `${Math.sin(angle) * dist + 50}px`);
+        dot.style.setProperty('--dy', `${Math.sin(angle) * dist + 70}px`);
         dot.style.setProperty('--rot', `${(Math.random() - 0.5) * 540}deg`);
         document.body.appendChild(dot);
         setTimeout(() => dot.remove(), 1700);
       }
     }
-// Tiny happy ding (no audio files needed)
-// Lower, softer ding for an incorrect guess (E4)
-function playWrongDing() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(329.63, ctx.currentTime); // E4 (lower tone)
-    gain.gain.setValueAtTime(0.11, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.35);
-  } catch (e) {}
-}
-
-// Bright, happy double-ding for a correct guess (G5 -> C6)
-function playCorrectDing() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const notes = [783.99, 1046.50]; // G5 -> C6
-
-    notes.forEach((freq, i) => {
-      const start = ctx.currentTime + i * 0.09;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.12, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.3);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.3);
-    });
-  } catch (e) {}
-}
-
-// Short 3-note happy jingle (C5 - E5 - G5)
-function playSummitJingle() {
-  try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    const ctx = new AudioCtx();
-    const notes = [523.25, 659.25, 783.99]; // C5, E5, G5
-
-    notes.forEach((freq, i) => {
-      const start = ctx.currentTime + i * 0.14;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(freq, start);
-      gain.gain.setValueAtTime(0.12, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.32);
-
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(start);
-      osc.stop(start + 0.32);
-    });
-  } catch (e) {}
-}
     // =========================================================================
-    // 4. CORE RENDERING LOGIC
+    // 4. INVISIBLE TIMER (runs only while an unsolved problem is on screen)
     // =========================================================================
+    let timing = null; // { st, since }
+    function stopTimer() {
+      if (!timing) return;
+      timing.st.ms = (timing.st.ms || 0) + (performance.now() - timing.since);
+      timing = null;
+      saveAllProgress(allProgress);
+    }
+    function syncTimer() {
+      const st = view === 'problem' ? getDayState().stages[activeStageIndex] : null;
+      const want = st && !st.solved && !document.hidden ? st : null;
+      if (timing && timing.st === want) return;
+      stopTimer();
+      if (want) timing = { st: want, since: performance.now() };
+    }
+    document.addEventListener('visibilitychange', syncTimer);
+    window.addEventListener('pagehide', stopTimer);
+
+    const secs = ms => (ms == null ? '—' : `${(ms / 1000).toFixed(1)}s`);
+    function setTime(state) {
+      return state.stages.every(s => s.solved && s.ms != null) ? state.stages.reduce((t, s) => t + s.ms, 0) : null;
+    }
+
+    // =========================================================================
+    // 5. CORE RENDERING LOGIC
+    // =========================================================================
+    const CLICK_CLIMB = 0.5;
+    const solvedScore = (state, upTo = 3) => state.stages.slice(0, upTo).reduce((s, st) => s + (st.solved ? st.score : 0), 0);
+    // where you stood while working on problem idx (one half-point climb per button press)
+    const standingAt = (state, idx) => CLICK_CLIMB * (idx + 1) + solvedScore(state, idx);
+
     function updateStatsUI() {
-      document.getElementById('headerStreak').textContent = stats.currentStreak;
-      document.getElementById('miniStreak').textContent = stats.currentStreak;
-      document.getElementById('miniMaxStreak').textContent = stats.maxStreak;
-      document.getElementById('miniTotalAscents').textContent = stats.totalAscents;
-      document.getElementById('statStreak').textContent = stats.currentStreak;
-      document.getElementById('statMax').textContent = stats.maxStreak;
-      document.getElementById('statTotal').textContent = stats.totalAscents;
+      for (const [id, v] of [['headerStreak', stats.currentStreak], ['statStreak', stats.currentStreak], ['statMax', stats.maxStreak],
+        ['statTotal', stats.totalAscents], ['sumStreak', stats.currentStreak], ['sumMax', stats.maxStreak]]) {
+        document.getElementById(id).textContent = v;
+      }
     }
 
     function renderApp() {
       const set = dailySets[activeSetIndex];
       const dayState = getDayState();
-      const totalScore = dayState.stages.reduce((sum, st) => sum + (st.solved ? st.score : 0), 0);
-      const allSolved = dayState.stages.every(st => st.solved);
 
-      // Banners & Header
       document.getElementById('archiveBanner').classList.toggle('hidden', !isArchiveMode);
       document.getElementById('archiveBannerLabel').textContent = set.title || `Set #${activeSetIndex + 1}`;
-      document.getElementById('ascentDayBadge').textContent = isArchiveMode
-        ? `Practice Set #${activeSetIndex + 1}`
-        : `Ascent #${todayAscentNumber}`;
+      document.getElementById('ascentDayBadge').textContent = isArchiveMode ? `Practice Set #${activeSetIndex + 1}` : `Ascent #${todayAscentNumber}`;
       document.getElementById('ascentDateLabel').textContent = isArchiveMode
         ? (set.title || '')
         : new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-
-      // Update Mountain SVG
-      updateMountain(totalScore, allSolved);
       updateStatsUI();
 
-      // Render 3 Stage Tabs
-      const tabsEl = document.getElementById('stageTabs');
-      tabsEl.innerHTML = '';
-      set.problems.forEach((prob, idx) => {
-        const st = dayState.stages[idx];
-        const isCurrent = (idx === activeStageIndex) && !(allSolved && !showSummaryOverride);
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = `px-2.5 py-2 rounded-xl border text-left transition-all ${
-          st.solved
-            ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/60 text-[#2E6B56] dark:text-emerald-300'
-            : idx === activeStageIndex
-              ? 'bg-[#1E2A32] dark:bg-white border-[#1E2A32] dark:border-white text-white dark:text-[#1E2A32] shadow-sm'
-              : 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400 hover:border-slate-300'
-        }`;
-        btn.innerHTML = `
-          <div class="flex items-center justify-between text-[11px] font-mono font-bold">
-            <span>#${idx + 1}</span>
-            <span>${st.solved ? `+${formatScore(st.score)}` : `${formatScore(getPotentialPoints(st.wrong))}p`}</span>
-          </div>
-          <div class="text-[11px] truncate opacity-85 mt-0.5">${prob.stage || `Problem ${idx + 1}`}</div>
-        `;
-        btn.addEventListener('click', () => {
-          activeStageIndex = idx;
-          showSummaryOverride = true;
-          renderApp();
-        });
-        tabsEl.appendChild(btn);
-      });
+      document.getElementById('homeSection').classList.toggle('hidden', view !== 'home');
+      document.getElementById('problemSection').classList.toggle('hidden', view !== 'problem');
+      document.getElementById('completionSection').classList.toggle('hidden', view !== 'summary');
 
-      // Toggle Problem View vs Completion View
-      const problemSec = document.getElementById('problemSection');
-      const compSec = document.getElementById('completionSection');
-
-      if (allSolved && !showSummaryOverride) {
-        problemSec.classList.add('hidden');
-        compSec.classList.remove('hidden');
-        renderCompletionSummary(set, dayState, totalScore);
+      if (view === 'home') {
+        Scene.setCamera(0);
+        Scene.setLevel(0);
+      } else if (view === 'summary') {
+        Scene.setCamera(solvedScore(dayState) + CLICK_CLIMB * 4);
+        Scene.setLevel(3);
+        renderCompletionSummary(set, dayState, solvedScore(dayState));
       } else {
-        compSec.classList.add('hidden');
-        problemSec.classList.remove('hidden');
-        renderActiveProblem(set.problems[activeStageIndex], dayState.stages[activeStageIndex], activeStageIndex);
+        const st = dayState.stages[activeStageIndex];
+        const climbed = st.solved && !reviewing ? st.score : 0;
+        Scene.setCamera(standingAt(dayState, activeStageIndex) + climbed);
+        Scene.setLevel(activeStageIndex + (climbed ? 1 : 0));
+        renderActiveProblem(set.problems[activeStageIndex], st, activeStageIndex);
       }
+      syncTimer();
     }
 
     function renderActiveProblem(problem, stageState, idx) {
       document.getElementById('stageLabel').textContent = `Problem ${idx + 1} of 3 • ${problem.stage || 'Climb'}`;
+      document.getElementById('elevationValue').textContent = formatScore(solvedScore(getDayState(), reviewing ? idx : 3));
 
       const potential = getPotentialPoints(stageState.wrong);
+      document.getElementById('potentialPointsPill').classList.toggle('hidden', stageState.solved);
       document.getElementById('potentialPointsValue').textContent = formatScore(potential);
       document.getElementById('potentialPointsUnit').textContent = potential === 1 ? 'pt' : 'pts';
       document.getElementById('wrongCounterLabel').textContent = `Incorrect guesses: ${stageState.wrong}`;
@@ -963,10 +1129,8 @@ function playSummitJingle() {
         revealHintBtn.classList.add('hidden');
         hintContentBox.classList.add('hidden');
       } else if (stageState.wrong < 2 && !stageState.solved) {
-        const remaining = 2 - stageState.wrong;
         hintLockedBar.classList.remove('hidden');
-        document.getElementById('hintLockedText').textContent =
-          `Hint unlocks after 2 incorrect guesses (${remaining} remaining)`;
+        document.getElementById('hintLockedText').textContent = `Hint unlocks after 2 incorrect guesses (${2 - stageState.wrong} remaining)`;
         revealHintBtn.classList.add('hidden');
         hintContentBox.classList.add('hidden');
       } else {
@@ -978,12 +1142,10 @@ function playSummitJingle() {
         document.getElementById('revealHintLabel').textContent = stageState.hintOpened ? 'Hide Hint' : 'Show Unlocked Hint';
       }
 
-      // Reset Feedback & Input
-      const banner = document.getElementById('feedbackBanner');
-      banner.classList.add('hidden');
+      document.getElementById('feedbackBanner').classList.add('hidden');
       const answerForm = document.getElementById('answerForm');
-      const answerInput = document.getElementById('answerInput');
       const solutionPanel = document.getElementById('solutionPanel');
+      const answerInput = document.getElementById('answerInput');
 
       if (stageState.solved) {
         answerForm.classList.add('hidden');
@@ -994,18 +1156,15 @@ function playSummitJingle() {
         solBody.innerHTML = (problem.solution || '').replace(/\n/g, '<br/>');
         renderMathIn(solBody);
 
-        const nextBtn = document.getElementById('nextStageBtn');
         const allDone = getDayState().stages.every(s => s.solved);
-        if (allDone) {
-          nextBtn.textContent = 'View Summit Summary →';
-        } else {
-          nextBtn.textContent = idx < 2 ? 'Next Problem →' : 'View Remaining Problem →';
-        }
+        document.getElementById('prevStageBtn').classList.toggle('hidden', !(reviewing && idx > 0));
+        document.getElementById('nextStageBtn').textContent =
+          (reviewing ? idx < 2 : !allDone) ? 'Next Problem →' : 'View Summary →';
       } else {
         answerForm.classList.remove('hidden');
         solutionPanel.classList.add('hidden');
         answerInput.value = '';
-        setTimeout(() => answerInput.focus(), 50);
+        setTimeout(() => answerInput.focus({ preventScroll: true }), 50);
       }
     }
 
@@ -1021,22 +1180,31 @@ function playSummitJingle() {
       const label = isArchiveMode ? `Practice Set #${activeSetIndex + 1}` : `Math 154 Ascent #${todayAscentNumber}`;
       document.getElementById('compDayLabel').textContent = label;
       document.getElementById('compTotalScore').textContent = formatScore(totalScore);
+      document.getElementById('compTotalTime').textContent = secs(setTime(dayState));
 
       const bd = document.getElementById('compBreakdown');
       bd.innerHTML = '';
       dayState.stages.forEach((st, idx) => {
         const div = document.createElement('div');
-        div.className = 'p-3 rounded-2xl bg-[#F7F8F6] dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800';
+        div.className = 'p-2.5 rounded-2xl bg-slate-100 dark:bg-slate-900';
         div.innerHTML = `
           <div class="text-[11px] font-mono text-slate-500">Problem ${idx + 1}</div>
-          <div class="font-mono text-lg font-bold text-[#2E6B56] dark:text-emerald-400 mt-0.5">${formatScore(st.score)}</div>
-          <div class="text-[10px] text-slate-400">${st.wrong === 0 ? '1st try' : `${st.wrong + 1} tries`}</div>
+          <div class="font-mono text-lg font-bold text-[#2E6B56] dark:text-emerald-400">${formatScore(st.score)} pts</div>
+          <div class="text-[11px] text-slate-500">${st.wrong === 0 ? '1 try' : `${st.wrong + 1} tries`}</div>
+          <div class="font-mono text-xs mt-0.5">⏱ ${secs(st.ms)}</div>
         `;
         bd.appendChild(div);
       });
 
-      const shareText = getShareText(totalScore);
-      document.getElementById('sharePreviewBox').textContent = shareText;
+      // average and shortest time across every daily set you have finished
+      const times = Object.entries(allProgress)
+        .filter(([key]) => key.startsWith('daily_'))
+        .map(([, state]) => setTime(state))
+        .filter(t => t != null);
+      document.getElementById('sumAvgTime').textContent = secs(times.length ? times.reduce((a, b) => a + b, 0) / times.length : null);
+      document.getElementById('sumBestTime').textContent = secs(times.length ? Math.min(...times) : null);
+
+      document.getElementById('sharePreviewBox').textContent = getShareText(totalScore);
     }
 
     function getShareText(totalScore) {
@@ -1052,7 +1220,8 @@ function playSummitJingle() {
       const st = dayState.stages[activeStageIndex];
       st.hintOpened = !st.hintOpened;
       saveAllProgress(allProgress);
-      renderApp();
+      document.getElementById('hintContentBox').classList.toggle('hidden', !st.hintOpened);
+      document.getElementById('revealHintLabel').textContent = st.hintOpened ? 'Hide Hint' : 'Show Unlocked Hint';
     });
 
     // Answer Submission
@@ -1074,11 +1243,12 @@ function playSummitJingle() {
       const accepted = (prob.answers || []).map(normalizeAnswer);
       const isCorrect = accepted.includes(norm);
 
+      Sound.play(isCorrect ? 'correct' : 'wrong');
       if (isCorrect) {
+        stopTimer();
         const earned = getPotentialPoints(st.wrong);
         st.solved = true;
         st.score = earned;
-        playCorrectDing();
 
         // Check if all 3 are now complete
         const allDone = dayState.stages.every(s => s.solved);
@@ -1098,30 +1268,30 @@ function playSummitJingle() {
             stats.lastCompletedDate = todayKey;
             saveStats(stats);
           }
-          launchConfetti();
         }
+        launchConfetti();
+        document.activeElement.blur();
 
         saveAllProgress(allProgress);
-        showSummaryOverride = true; // show solution panel briefly first
         renderApp();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
 
         const banner = document.getElementById('feedbackBanner');
-        banner.className = 'mt-4 p-4 rounded-2xl text-sm font-medium bg-emerald-50 text-[#2E6B56] dark:bg-emerald-950/40 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 animate-pop';
+        banner.className = 'mt-4 p-4 rounded-2xl text-sm font-medium bg-emerald-50 text-[#2E6B56] dark:bg-emerald-950/40 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-800 ';
         banner.innerHTML = `✅ <strong>Correct!</strong> You climbed <strong>+${formatScore(earned)} pts</strong> higher.`;
         banner.classList.remove('hidden');
       } else {
         st.wrong += 1;
-        playWrongDing(); 
         saveAllProgress(allProgress);
 
         const card = document.getElementById('mainCard');
-        card.classList.remove('animate-shake');
+        card.classList.remove('shake-now');
         void card.offsetWidth;
-        card.classList.add('animate-shake');
+        card.classList.add('shake-now');
 
         renderApp();
         const banner = document.getElementById('feedbackBanner');
-        banner.className = 'mt-4 p-4 rounded-2xl text-sm font-medium bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800 animate-fade-in';
+        banner.className = 'mt-4 p-4 rounded-2xl text-sm font-medium bg-red-50 text-red-700 dark:bg-red-950/40 dark:text-red-300 border border-red-200 dark:border-red-800';
         const nextPts = formatScore(getPotentialPoints(st.wrong));
         banner.innerHTML = st.wrong === 2
           ? `Not quite! <strong>Hint unlocked</strong> above. Next correct guess is worth <strong>${nextPts} pts</strong>.`
@@ -1130,27 +1300,38 @@ function playSummitJingle() {
       }
     });
 
-    // Next Problem / View Summary Button
-document.getElementById('nextStageBtn').addEventListener('click', () => {
-  const dayState = getDayState();
-  const nextUnsolved = dayState.stages.findIndex(s => !s.solved);
-  if (nextUnsolved !== -1) {
-    activeStageIndex = nextUnsolved;
-    showSummaryOverride = false;
-  } else {
-    showSummaryOverride = false; // show completion screen
-    launchConfetti();
-    playSummitJingle();
-  }
-  renderApp();
-});
-
-    // Review Solutions from Completion screen
-    document.getElementById('reviewSolutionsBtn').addEventListener('click', () => {
-      activeStageIndex = 0;
-      showSummaryOverride = true;
+    // ---------- navigation ----------
+    function go(nextView, idx = 0, isReview = false) {
+      view = nextView; activeStageIndex = idx; reviewing = isReview;
       renderApp();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function showSummary() { Sound.play('summary'); go('summary'); launchConfetti(); }
+
+    document.getElementById('beginBtn').addEventListener('click', () => {
+      const next = getDayState().stages.findIndex(s => !s.solved);
+      if (next === -1) return showSummary();
+      Sound.play('begin');
+      go('problem', next);
     });
+    document.getElementById('nextStageBtn').addEventListener('click', () => {
+      if (reviewing && activeStageIndex < 2) { Sound.play('next'); return go('problem', activeStageIndex + 1, true); }
+      const next = getDayState().stages.findIndex(s => !s.solved);
+      if (next === -1) return showSummary();
+      Sound.play('next');
+      go('problem', next);
+    });
+    document.getElementById('prevStageBtn').addEventListener('click', () => {
+      Sound.play('next');
+      go('problem', activeStageIndex - 1, true);
+    });
+    document.getElementById('reviewSolutionsBtn').addEventListener('click', () => {
+      Sound.play('next');
+      go('problem', 2, true);
+    });
+    const muteBtn = document.getElementById('muteBtn');
+    muteBtn.textContent = Sound.muted ? '🔇' : '🔊';
+    muteBtn.addEventListener('click', () => { muteBtn.textContent = Sound.toggle() ? '🔇' : '🔊'; });
 
     // Share Results (Exact Requested Format)
     document.getElementById('shareResultsBtn').addEventListener('click', () => {
@@ -1207,10 +1388,8 @@ document.getElementById('nextStageBtn').addEventListener('click', () => {
         btn.addEventListener('click', () => {
           activeSetIndex = idx;
           isArchiveMode = (idx !== todaySetIndex);
-          activeStageIndex = 0;
-          showSummaryOverride = false;
           document.getElementById('archiveModal').classList.add('hidden');
-          renderApp();
+          go('home');
         });
         list.appendChild(btn);
       });
@@ -1222,16 +1401,12 @@ document.getElementById('nextStageBtn').addEventListener('click', () => {
     document.getElementById('returnTodayBtn').addEventListener('click', () => {
       activeSetIndex = todaySetIndex;
       isArchiveMode = false;
-      activeStageIndex = 0;
-      showSummaryOverride = false;
-      renderApp();
+      go('home');
     });
     document.getElementById('brandBtn').addEventListener('click', () => {
       activeSetIndex = todaySetIndex;
       isArchiveMode = false;
-      activeStageIndex = 0;
-      showSummaryOverride = false;
-      renderApp();
+      go('home');
     });
 
     // =========================================================================
@@ -1405,6 +1580,12 @@ document.getElementById('nextStageBtn').addEventListener('click', () => {
     // 7. INITIALIZE
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
+      Scene.init(document.getElementById('world'), () => {
+        if (view !== 'problem') return null;
+        const r = document.getElementById('viewGap').getBoundingClientRect();
+        return r.top + r.height / 2;
+      });
+      Scene.setNight(document.documentElement.classList.contains('dark'));
       const init = () => renderApp();
       if (typeof renderMathInElement === 'function') {
         init();
