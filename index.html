@@ -235,6 +235,11 @@
         </form>
       </div>
 
+        <div id="navRow" class="hidden mt-3 flex justify-between gap-2">
+          <button id="prevStageBtn" type="button" class="hidden px-5 py-2.5 rounded-xl border-2 border-[#1E2A32] dark:border-slate-400 bg-white dark:bg-slate-800 font-semibold text-sm">&larr; Previous Problem</button>
+          <button id="nextStageBtn" type="button" class="ml-auto px-5 py-2.5 rounded-xl bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] font-semibold text-sm">Next Problem &rarr;</button>
+        </div>
+
       <!-- hints and solutions sit underneath the answer box -->
       <div id="feedbackBanner" class="hidden mt-3 p-3.5 rounded-2xl text-sm font-medium"></div>
 
@@ -254,10 +259,6 @@
         </div>
         <div class="mb-2.5 text-sm">Answer: <span id="officialAnswer" class="font-mono font-semibold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded"></span></div>
         <div id="solutionBody" class="p-3 rounded-xl bg-[#F7F8F6] dark:bg-slate-900/60 text-sm sm:text-base leading-relaxed"></div>
-        <div class="mt-4 flex justify-between gap-2">
-          <button id="prevStageBtn" type="button" class="hidden px-5 py-2.5 rounded-xl border-2 border-[#1E2A32] dark:border-slate-400 font-semibold text-sm">&larr; Previous Problem</button>
-          <button id="nextStageBtn" type="button" class="ml-auto px-5 py-2.5 rounded-xl bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] font-semibold text-sm">Next Problem &rarr;</button>
-        </div>
       </div>
     </section>
 
@@ -409,6 +410,9 @@
    Altitude is measured in points: 5 points = one screen height. */
 const Scene = (() => {
   const PPS = 5;                       // points per screen
+  const LAND_SPEED = 12, BIRD_SPEED = 18;  // scenery pixels per second
+  const HR = 3;                        // canvas pixels per scenery pixel
+  const ANIMAL_SIZE = 1 / HR;          // animals use the fine pixels
   const TOP = 17;                      // camera altitude at a perfect finish
   const rnd = (a, b) => a + Math.random() * (b - a);
   const irnd = (a, b) => Math.floor(rnd(a, b + 1));
@@ -421,7 +425,8 @@ const Scene = (() => {
 
   let cv, ctx, W = 320, H = 240, PS = 3;
   let skyC, mtnC, cam = 0, camFrom = 0, camTo = 0, camStart = 0, camDur = 1, dirty = true, night = false;
-  let gapFn = () => null, level = -1;
+  let arriving = false, gapFn = () => null, menuFn = () => [], menus = [], menusAt = 0, level = -1;
+  const inMenu = (x, y, hw = 7, ht = 11) => menus.some(r => x + hw > r.l && x - hw < r.r && y > r.t && y - ht < r.b);
   let trees = [], land = [], birds = [], flakes = [], clouds = [];
 
   const yOf = a => (0.6 - (a - cam) / PPS) * H;       // altitude -> screen row
@@ -466,13 +471,18 @@ const Scene = (() => {
 
   /* ---------- land animals (face right, feet on the bottom row) ---------- */
   const LAND = {
-    beaver: { band: [-0.7, 1.3], speed: 9,  anim: 'slap'  },
-    deer:   { band: [3.4, 7.4],  speed: 15, anim: 'graze' },
-    moose:  { band: [3.4, 7.4],  speed: 10, anim: 'graze' },
-    bear:   { band: [8.4, 12.4], speed: 9,  anim: 'roar'  },
-    wolf:   { band: [8.4, 12.4], speed: 17, anim: 'howl'  },
-    sheep:  { band: [13.4, 17.4], speed: 11, anim: 'graze' },
-    goat:   { band: [13.4, 17.4], speed: 11, anim: 'graze' },
+    beaver: { band: [-0.7, 1.3], anim: 'slap'  },
+    coyote: { band: [-0.9, 1.3], anim: 'pant' },
+    puma:   { band: [3.4, 7.4], anim: 'lick' },
+    rabbit: { band: [-0.9, 1.3], anim: 'graze' },
+    deer:   { band: [3.4, 7.4],  anim: 'graze' },
+    moose:  { band: [3.4, 7.4],  anim: 'graze' },
+    bear:   { band: [8.4, 12.4], anim: 'shake' },
+    polarbear: { band: [8.4, 12.4], anim: 'shake' },
+    wolf:   { band: [8.4, 12.4], anim: 'howl'  },
+    ram:    { band: [14, 17.4], anim: 'graze' },
+    ewe:    { band: [14, 17.4], anim: 'graze' },
+    goat:   { band: [14, 17.4], anim: 'graze' },
   };
   function drawLand(kind, pose, f) {
     const W_ = 48, H_ = 42, base = 40;
@@ -487,6 +497,19 @@ const Scene = (() => {
         E(31, 28, 6, 5.5, '#8a5a36'); E(35, 30, 3, 2.5, '#c99a6c'); R(28, 21, 3, 3, '#6b4228'); R(33, 26, 2, 2, '#14101a'); R(37, 28, 2, 2, '#3a2420'); R(35, 32, 2, 2, '#fff6dd');
         R(16 + step[0]/2, 37, 4, 3, '#4a3128'); R(27 + step[1]/2, 37, 4, 3, '#4a3128');
         if (pose === 'slap' && f >= 2) { for (const [x, y] of [[1,31],[4,28],[10,30],[13,33],[2,35]]) R(x, y + (f - 2) * 2, 2, 2, '#bfe6ff'); }
+        return;
+      }
+      if (kind === 'rabbit') {
+        const c = '#b9a48c', d = '#8f7a66', hopping = pose === 'walk' && f % 2 === 0;
+        E(14, 32, 3, 3, '#f7f3ea');
+        E(21, 32, 8, 6.5, c); E(19, 35, 5.5, 4, d);
+        R(15 - (hopping ? 3 : 0), 38, 9, 3, d); L(25, 33, 28 + (hopping ? 3 : 0), 39, c, 4); R(27 + (hopping ? 3 : 0), 39, 4, 2, c);
+        const hx = graze ? 31 : 30, hy = graze ? 34 + bite : 24;
+        L(26, 31, hx, hy, c, 5); E(hx + 1, hy, 4.5, 4, c);
+        L(hx - 1, hy - 3, hx - (graze ? 7 : 3), hy - (graze ? 8 : 13), d, 3);
+        L(hx + 1, hy - 3, hx - (graze ? 3 : 0), hy - (graze ? 10 : 14), c, 3);
+        R(hx + 2, hy - 1, 2, 2, '#14101a'); R(hx + 5, hy + 1, 2, 2, '#d9837f');
+        if (graze) for (const x of [35, 38, 41]) R(x, 38 - (x % 2), 1, 3, '#3f7a36');
         return;
       }
       if (kind === 'deer') {
@@ -511,20 +534,59 @@ const Scene = (() => {
         T([[hx+2,hy-3],[hx+10,hy-8],[hx+10,hy-11],[hx+4,hy-8]], a); for (const k of [6,9]) L(hx+k, hy-9, hx+k+1, hy-13, a, 2);
         return;
       }
-      if (kind === 'bear') {
-        const c = '#6a4330', d = '#4c2f22';
+      if (kind === 'bear' || kind === 'polarbear') {
+        const polar = kind === 'polarbear', c = polar ? '#f6f3e6' : '#6a4330', d = polar ? '#d6d0bd' : '#4c2f22', muzzle = polar ? '#e4dcc4' : '#b58a62';
         leg(12, 9, 5, d, 0); leg(28, 9, 5, d, 1); E(20, 27, 14, 10, c); E(27, 24, 8, 8, c);
         leg(16, 9, 5, c, 2); leg(32, 9, 5, c, 3);
         if (pose === 'roar') {                                   // head up, jaws open
           const sh = f % 2;
           E(34 + sh, 17, 7, 6.5, c); E(29 + sh, 12, 2.5, 2.5, c); E(35 + sh, 10, 2.5, 2.5, c);
-          T([[37+sh,13],[46+sh,9],[46+sh,13],[38+sh,18]], '#b58a62'); R(44 + sh, 8, 3, 3, '#1c1418');
-          T([[38+sh,19],[45+sh,15],[44+sh,23],[37+sh,23]], '#8c2f35'); T([[37+sh,22],[44+sh,22],[42+sh,26],[35+sh,23]], '#b58a62');
+          T([[37+sh,13],[46+sh,9],[46+sh,13],[38+sh,18]], muzzle); R(44 + sh, 8, 3, 3, '#1c1418');
+          T([[38+sh,19],[45+sh,15],[44+sh,23],[37+sh,23]], '#8c2f35'); T([[37+sh,22],[44+sh,22],[42+sh,26],[35+sh,23]], muzzle);
           R(43 + sh, 15, 1, 2, '#fff'); R(41 + sh, 16, 1, 2, '#fff'); R(42 + sh, 21, 1, 2, '#fff'); R(34 + sh, 14, 2, 2, '#14101a');
           if (f % 4 > 0) { L(46, 3, 47, 1, '#fff'); L(47, 19, 48, 19, '#fff'); L(46, 26, 47, 28, '#fff'); }
           return;
         }
-        E(35, 23, 7, 6.5, c); E(31, 17, 2.5, 2.5, c); E(38, 17, 2.5, 2.5, c); E(40, 25, 4, 3, '#b58a62'); R(43, 23, 2, 3, '#1c1418'); R(36, 21, 2, 2, '#14101a');
+        if (pose === 'shake') {                                  // fur shake
+          const j = [-2, 2, -2, 2][f];
+          E(20 + j, 27, 14, 10, c); E(27 - j, 24, 8, 8, c);
+          for (let i = 0; i < 7; i++) L(9 + i*4 + j, 19 + (i % 2), 9 + i*4 - j, 14 + (i % 2), c, 2);
+          E(35 + j, 23, 7, 6.5, c); E(31 + j*1.5, 17, 2.5, 2.5, c); E(38 + j*1.5, 17, 2.5, 2.5, c); E(40 + j, 25, 4, 3, muzzle); R(43 + j, 23, 2, 3, '#1c1418'); L(35 + j, 22, 37 + j, 22, '#14101a');
+          for (const [x, y] of [[4,20],[7,10],[17,7],[29,8],[45,14],[3,31],[46,30]]) L(x + j, y, x - j, y - 2, '#e8cfb4');
+          return;
+        }
+        E(35, 23, 7, 6.5, c); E(31, 17, 2.5, 2.5, c); E(38, 17, 2.5, 2.5, c); E(40, 25, 4, 3, muzzle); R(43, 23, 2, 3, '#1c1418'); R(36, 21, 2, 2, '#14101a');
+        return;
+      }
+      if (kind === 'coyote') {
+        const c = '#b89466', d = '#8c6c46', pant = pose === 'pant', t = pant ? f % 2 : 0;
+        T([[13,27],[3,33],[5,37],[15,31]], d); R(2, 33, 4, 4, '#2a2024');
+        leg(15, 12, 2, d, 0); leg(28, 12, 2, d, 1); E(21, 27 + t*0.5, 10, 4.5 + t*0.5, c); E(21, 30, 7, 2, '#ead9b8');
+        leg(18, 12, 2, c, 2); leg(31, 12, 2, c, 3);
+        const hy = 20 + t;
+        L(29, 27, 33, hy + 1, c, 5); E(35, hy, 4.5, 4, c); T([[31,hy-2],[30,hy-12],[35,hy-4]], d); T([[35,hy-4],[39,hy-12],[40,hy-2]], c);
+        R(38, hy, 8, 3, '#ead9b8'); R(44, hy - 1, 3, 2, '#1c1418'); R(37, hy - 2, 2, 2, '#14101a');
+        if (pant) { R(39, hy + 3, 5, 2, '#5a2630'); R(40, hy + 4, 3, 3 + t*3, '#ef7f8c'); if (t) { R(46, hy + 3, 2, 1, '#fff'); R(46, hy + 6, 2, 1, '#fff'); } }
+        return;
+      }
+      if (kind === 'puma') {
+        const c = '#c99355', d = '#9c6d3c', pale = '#eeddbd';
+        if (pose === 'lick') {                                   // sitting, one paw raised
+          const t = f % 2;
+          L(14, 37, 5, 38, c, 3); L(5, 38, 3, 33, c, 3); R(2, 31, 3, 3, '#3d2a20');
+          E(17, 33, 8, 6.5, c); R(18, 38, 9, 3, d);
+          T([[14,30],[25,19],[31,23],[28,37],[16,38]], c); E(27, 28, 3, 6, pale);
+          L(27, 28, 27, 38, d, 4); R(25, 38, 5, 3, c);
+          const hx = 30, hy = 18 + t;
+          E(hx, hy, 6, 5.5, c); E(hx - 4, hy - 5, 2, 2.5, d); E(hx + 2, hy - 6, 2, 2.5, c); E(hx + 4, hy + 2, 3, 2.5, pale);
+          L(29, 31, 38, 27, c, 4); E(39, 26 - t, 2.5, 3, pale);
+          L(hx, hy, hx + 3, hy, '#14101a'); R(hx + 6, hy, 2, 2, '#3d2a20'); L(hx + 6, hy + 3, 38, 24 - t, '#ef7f8c', 2);
+          return;
+        }
+        L(10, 27, 3, 31, c, 3); L(3, 31, 2, 24, c, 3); R(1, 21, 3, 4, '#3d2a20');
+        leg(13, 11, 3, d, 0); leg(28, 11, 3, d, 1); E(21, 27, 13, 5.5, c); E(21, 30, 9, 2.5, pale);
+        leg(17, 11, 3, c, 2); leg(32, 11, 3, c, 3);
+        L(30, 26, 35, 22, c, 6); E(37, 21, 5.5, 5, c); E(34, 16, 2, 2.5, d); E(39, 16, 2, 2.5, c); E(41, 23, 3, 2.5, pale); R(43, 21, 2, 2, '#3d2a20'); R(39, 19, 2, 2, '#14101a');
         return;
       }
       if (kind === 'wolf') {
@@ -545,12 +607,14 @@ const Scene = (() => {
       const hx = graze ? 36 : 34, hy = graze ? 32 + bite : 17;
       L(28, 25, hx, hy, c, 6); E(hx + 1, hy, 4.5, 4, c); R(hx + 4, hy, 4, 4, c); R(hx + 7, hy + 1, 2, 2, '#2a2024'); R(hx + 2, hy - 1, 2, 2, '#14101a');
       if (goat) { L(hx - 1, hy - 3, hx - 3, hy - 9, '#3b353b', 2); L(hx + 2, hy - 3, hx + 2, hy - 9, '#3b353b', 2); L(hx + 4, hy + 4, hx + 3, hy + 8, c, 2); }
-      else { const h = '#dcc393'; L(hx, hy - 4, hx - 5, hy - 6, h, 3); L(hx - 5, hy - 6, hx - 7, hy - 1, h, 3); L(hx - 7, hy - 1, hx - 4, hy + 3, h, 3); L(hx - 4, hy + 3, hx - 1, hy + 1, h, 2); }
+      else if (kind === 'ram') { const h = '#dcc393'; L(hx, hy - 4, hx - 5, hy - 6, h, 3); L(hx - 5, hy - 6, hx - 7, hy - 1, h, 3); L(hx - 7, hy - 1, hx - 4, hy + 3, h, 3); L(hx - 4, hy + 3, hx - 1, hy + 1, h, 2); }
+      else { L(hx - 1, hy - 3, hx - 3, hy - 7, '#8d7a5c', 2); L(hx - 3, hy - 7, hx - 5, hy - 8, '#8d7a5c', 2); }
     }, ANIMAL_SCALE);
   }
 
   /* ---------- birds ---------- */
   const BIRDS = {
+    woodpecker: { s: 0.95, body:'#1f1d24', wing:'#2c2a33', tip:'#f7f7f4', crown:'#dd2f2f', crest: 1, stripe:'#ffffff', beak:'#8d8a92', neck: 2, v: 18 },
     seagull:  { s: 1.0,  body:'#f6f7fa', wing:'#b9c2cf', tip:'#23232c', beak:'#f4b731', v: 20 },
     songbird: { s: 0.6,  body:'#f0c531', wing:'#5b4a32', tip:'#33291c', head:'#f0c531', beak:'#d96f27', v: 26, fast: 1 },
     magpie:   { s: 0.85, body:'#1d1f2b', wing:'#2b5d8c', tip:'#f4f4f6', belly:'#f4f4f6', beak:'#14141a', tail: 9, v: 22 },
@@ -568,7 +632,7 @@ const Scene = (() => {
     goose:    { s: 1.15, body:'#8a735c', wing:'#6f5b47', tip:'#3b3028', head:'#17161c', belly:'#d9cfc0', cheek:'#ffffff', beak:'#17161c', neck: 6, v: 19, group: 1 },
     mallard:  { s: 0.95, body:'#9b8e84', wing:'#77685e', tip:'#3b55a8', head:'#1f8a58', collar:'#ffffff', belly:'#cfc6bc', beak:'#f2c12e', neck: 3, v: 22, group: 1, fast: 1 },
   };
-  const POOLS = [['seagull','songbird','magpie','crow','heron'], ['pigeon','goldeneagle','snowowl','barnowl'],
+  const POOLS = [['woodpecker','seagull','songbird','magpie','crow','heron'], ['pigeon','goldeneagle','snowowl','barnowl'],
                  ['vulture','crane','falcon','redtail'], ['pelican','goose','mallard']];
   function drawBird(kind, f) {
     const b = BIRDS[kind], s = b.s;
@@ -587,7 +651,9 @@ const Scene = (() => {
         T([[hx+2*s,hy-1.6*s],[hx+2*s+bl,hy+0.4],[hx+2*s,hy+1.4*s]], b.beak); if (b.pouch) T([[hx+2*s,hy+1],[hx+2*s+bl-1,hy+1],[hx+3*s,hy+6]], b.pouch);
         R(hx + s*0.6, hy - 1.4*s, s < 0.8 ? 1 : 2, s < 0.8 ? 1 : 2, kind === 'goose' ? '#fff' : '#14101a'); }
       if (b.cheek) E(hx - 0.5, hy + 1.2, 1.8, 1.5, b.cheek);
-      if (b.crown) R(hx - 1, hy - 3.5*s, 3*s, 2, b.crown);
+      if (b.stripe) L(hx - 3*s, hy + 1.5, hx + 3*s, hy + 1, b.stripe);
+      if (b.crest) T([[hx - 5*s, hy - 1.5*s], [hx - 1*s, hy - 7*s], [hx + 3*s, hy - 2*s]], b.crown);
+      else if (b.crown) R(hx - 1, hy - 3.5*s, 3*s, 2, b.crown);
       const span = [[cx-5*s,cy-1],[cx-9*s,cy+lift],[cx-3*s,cy+lift*0.9],[cx+4*s,cy-1],[cx,cy+2]];
       T(span, b.wing);                                                                       // near wing
       T([[cx-9*s,cy+lift],[cx-3*s,cy+lift*0.9],[cx-4.5*s,cy+lift*0.55],[cx-8*s,cy+lift*0.62]], b.tip);
@@ -697,43 +763,158 @@ const Scene = (() => {
   function populate() {
     land = [];
     const add = (kinds, n) => { for (let i = 0; i < n; i++) { const kind = pick(kinds), [lo, hi] = LAND[kind].band;
-      land.push({ kind, x: rnd(0.12, 0.88), a: rnd(lo, Math.min(hi, lo + (hi - lo)*0.75)), dir: pick([-1, 1]), vx: 0, va: 0, state: 'walk', t: rnd(0.2, 1.2), age: rnd(0, 9) }); } };
-    add(['beaver'], irnd(2, 3)); add(['moose', 'deer'], irnd(3, 4)); add(['bear'], 1); add(['wolf'], irnd(2, 3)); add(['sheep', 'goat'], irnd(3, 4));
+      land.push({ kind, x: rnd(0.12, 0.88), a: rnd(lo + (lo > 13 ? 0.8 : 0), Math.min(hi, lo + (hi - lo)*(lo > 13 ? 0.95 : 0.75))), dir: pick([-1, 1]), sinceTurn: 9, wait: 0, vx: 0, va: 0, state: 'walk', t: rnd(0.2, 1.2), age: rnd(0, 9) }); } };
+    // every level has 4 animals: three regulars and a surprise
+    const roll = Math.random;
+    add(['rabbit'], 3); add([roll() < 0.8 ? 'beaver' : 'coyote'], 1);
+    add(['deer'], 3);   add([roll() < 0.7 ? 'moose' : 'puma'], 1);
+    const r = roll();
+    add(['wolf'], 3);   add([r < 0.2 ? 'bear' : r < 0.3 ? 'polarbear' : 'wolf'], 1);
+    add(['ewe'], 1); add(['goat'], 1); add(['ewe', 'goat'], 1); add(['ram'], 1);
   }
   function setLevel(n) {
     n = clamp(n, 0, 3); if (n === level) return; level = n; birds = [];
     const pool = [...POOLS[n]].sort(() => Math.random() - 0.5).slice(0, irnd(3, Math.min(4, POOLS[n].length)));
     pool.forEach((kind, i) => {
-      const b = BIRDS[kind], dir = pick([-1, 1]), x = rnd(0.05, 0.95), y = 0.07 + (i + Math.random()*0.7) * 0.5 / pool.length;
+      const b = BIRDS[kind], dir = pick([-1, 1]), x = rnd(0.3, 0.7), y = 0.24 + (i + Math.random()*0.7) * 0.34 / pool.length;
       const count = b.group ? irnd(1, 3) : (kind === 'songbird' ? 2 : 1);
       for (let j = 0; j < count; j++) birds.push({ kind, dir, x: x - dir*j*0.07, y: y + (j % 2 ? 0.035 : 0)*(j ? 1 : 0) + j*0.008, v: b.v*(b.group ? 1 : rnd(0.85, 1.15)), ph: rnd(0, 9) });
     });
   }
 
   /* ---------- simulation ---------- */
-  function stepLand(o, dt) {
-    const sp = LAND[o.kind], [lo, hi] = sp.band;
-    o.t -= dt; o.age += dt;
-    if (o.t <= 0) {
-      if (o.state === 'walk' && sp.anim && Math.random() < 0.5) { o.state = 'anim'; o.t = o.kind === 'beaver' ? 1.2 : 1.8; o.age = 0; }
-      else {
-        o.state = 'walk'; o.t = rnd(1, 2.5);
-        const ang = rnd(0, Math.PI*2);
-        o.vx = Math.cos(ang) * sp.speed; o.va = Math.sin(ang) * sp.speed * 0.6;
-        const gap = gapFn();
-        if (gap !== null) { const want = clamp(altOf(gap / PS) - 0.15, lo, hi);
-          if (Math.abs(want - o.a) > 0.25 && Math.random() < 0.75) o.va = Math.sign(want - o.a) * sp.speed * rnd(0.45, 0.9); }
-        if (Math.abs(o.vx) > 1) o.dir = Math.sign(o.vx);
+  /* ---------- where land animals may stand ----------
+     Biomes: 0 meadow, 1 forest, 2 rock, 3 snow (including the snowy cap on the peak).
+     An animal may roam one biome either side of home. Only the beaver may use the pond. */
+  const HOME = { rabbit: 0, beaver: 0, coyote: 0, deer: 1, moose: 1, puma: 1, wolf: 2, bear: 2, polarbear: 2, ram: 3, ewe: 3, goat: 3 };
+  const EDGES = [1.6, 8, 12.8];          // altitudes where one biome becomes the next
+
+  // 0 means the spot is fine; bigger means further into forbidden ground
+  function trouble(o, x, a) {
+    const y = yOf(a), m = mountain(), home = HOME[o.kind];
+    const sky = onGround(x, y) ? 0 : Math.max(1, Math.abs(x - m.cx) - (halfAt(m, y) - 6));
+    let biome = 0;
+    if (home + 1 < 3) {                  // keep out of the biomes too far above
+      biome = Math.max(0, a - EDGES[home + 1]);
+      const cap = m.sy + (noise(x / 7, 21) * 0.11 + 0.055) * H + 3 - y;
+      if (cap > 0) biome += cap;
+    }
+    if (home - 1 > 0) biome += Math.max(0, EDGES[home - 2] - a);
+    let pond = 0;
+    if (o.kind !== 'beaver') pond = Math.max(0, 1 - Math.hypot((x - pondX()) / (Math.min(46, W * 0.2) + 8), (y - yOf(POND_A)) / 15));
+    return { sky, biome, pond, edge: Math.max(0, 9 - x, x - (W - 9)) };
+  }
+  const allowed = (o, x, a) => { const t = trouble(o, x, a); return !t.sky && !t.biome && !t.pond && !t.edge; };
+  // a step is fine if it never makes anything worse (so an animal can always walk back out)
+  const noWorse = (from, to) => ['sky', 'biome', 'pond', 'edge'].every(k => to[k] <= from[k] + 1e-6);
+
+  // nearest permitted spot that no menu covers, reachable in a straight line
+  function escapeSpot(o) {
+    const [lo, hi] = LAND[o.kind].band, x0 = o.x * W, y0 = yOf(o.a);
+    let best = null, bd = Infinity;
+    for (let i = 0; i < 160; i++) {
+      const x = rnd(9, W - 9), a = rnd(lo - 1.5, hi + 1.5), y = yOf(a);
+      if (y < 12 || y > H - 2 || !allowed(o, x, a) || inMenu(x, y)) continue;
+      const d = Math.hypot(x - x0, y - y0);
+      if (d >= bd) continue;
+      let prev = trouble(o, x0, o.a), clear = true;
+      for (let k = 1; k <= 8 && clear; k++) { const next = trouble(o, lerp(x0, x, k/8), lerp(o.a, a, k/8)); clear = noWorse(prev, next); prev = next; }
+      if (clear) { bd = d; best = { x, a }; }
+    }
+    return best;
+  }
+
+  function placeArrivals() {
+    arriving = false;
+    const from = cam;
+    const onScreen = new Set(land.filter(o => { const y = yOf(o.a); return y > 8 && y < H && onGround(o.x * W, y); }));
+    const top0 = scrollY / PS;                                         // the page scrolls back to the top
+    const shown = menus; menus = shown.map(r => ({ ...r, t: r.t + top0, b: r.b + top0 }));
+    const gap = gapFn(), cy = gap === null ? 0.55 * H : (gap + scrollY) / PS + 4;
+    const behindMenu = new Set([...onScreen].filter(o => inMenu(o.x * W, yOf(o.a))));
+    cam = camTo;
+    for (const o of land) {
+      const [lo, hi] = LAND[o.kind].band;
+      // an animal you can see stays put, as long as it is still allowed where it is
+      if (onScreen.has(o) && !behindMenu.has(o) && allowed(o, o.x * W, o.a)) continue;
+      if (hi < cam - 0.3 || lo > cam + 2) continue;
+      let spot = null;
+      for (let i = 0; i < 300 && !spot; i++) {
+        const spread = 1 + i / 80;
+        const x = W * (0.5 + (Math.random() - Math.random()) * 0.3 * spread), y = cy + (Math.random() - Math.random()) * 0.14 * H * spread;
+        const a = altOf(y);
+        if (a > lo - 0.6 && a < hi + 0.6 && allowed(o, x, a) && !inMenu(x, y)) spot = { x, a };
       }
+      spot = spot || escapeSpot(o);
+      if (spot) Object.assign(o, { x: spot.x / W, a: spot.a, goal: null, state: 'rest', t: rnd(0.2, 1), hold: true });
+    }
+    cam = from; menus = shown;
+  }
+
+  /* ---------- walking ---------- */
+  // an animal may only turn around once in a while, so it can never flicker back and forth
+  const canFace = (o, dx) => Math.abs(dx) < 2 || Math.sign(dx) === o.dir || o.sinceTurn > 1.2;
+  const face = (o, dx) => { if (Math.abs(dx) >= 2 && Math.sign(dx) !== o.dir) { o.dir = Math.sign(dx); o.sinceTurn = 0; } };
+  const rest = (o, t) => { o.state = 'rest'; o.t = t; o.goal = null; };
+
+  // pick a direction whose first few steps are clear; otherwise stand still for a moment
+  function chooseWalk(o) {
+    const [lo, hi] = LAND[o.kind].band, x = o.x * W, y = yOf(o.a), here = trouble(o, x, o.a);
+    const gap = gapFn(), covered = inMenu(x, y);
+    const want = gap === null ? null : clamp(altOf(gap / PS) - 0.15, lo, hi);
+    for (let i = 0; i < 24; i++) {
+      const ang = rnd(0, Math.PI * 2);
+      let dx = Math.cos(ang), dy = Math.sin(ang) * 0.6;
+      if (i < 8 && want !== null && Math.abs(want - o.a) > 0.25 && Math.random() < 0.75) dy = Math.sign(want - o.a) * rnd(0.45, 0.9);
+      if (o.a < lo) dy = Math.abs(dy); else if (o.a > hi) dy = -Math.abs(dy);      // drift back home
+      const len = Math.hypot(dx, dy) || 1, vx = dx / len * LAND_SPEED, va = dy / len * LAND_SPEED;
+      if (!canFace(o, vx)) continue;
+      const ahead = s => [x + vx * s, o.a + va * s * PPS / H];
+      if (!noWorse(here, trouble(o, ...ahead(0.15))) || !noWorse(here, trouble(o, ...ahead(0.7)))) continue;
+      if (!covered && inMenu(x + vx * 0.7, y - va * 0.7)) continue;
+      face(o, vx); Object.assign(o, { vx, va, state: 'walk', t: rnd(1, 2.5) });
+      return;
+    }
+    rest(o, rnd(0.6, 1.2));
+  }
+
+  function stepLand(o, dt) {
+    const sp = LAND[o.kind], settled = cam === camTo;
+    if (o.hold) { if (!settled) return; o.hold = false; }           // wait for the climb to finish
+    o.t -= dt; o.age += dt; o.sinceTurn += dt; o.wait -= dt;
+    const x = o.x * W, y = yOf(o.a);
+    const covered = settled && y > -4 && y < H + 20 && inMenu(x, y);
+
+    // top priority: walk out from under any menu
+    if (covered && o.wait <= 0 && (!o.goal || inMenu(o.goal.x, yOf(o.goal.a)))) {
+      o.goal = escapeSpot(o); o.wait = 1.5;
+    }
+    if (o.goal) {
+      const dx = o.goal.x - x, dy = yOf(o.goal.a) - y, d = Math.hypot(dx, dy), step = LAND_SPEED * dt;
+      if (d <= step) { o.x = o.goal.x / W; o.a = o.goal.a; rest(o, rnd(0.4, 1)); return; }
+      const nx = x + dx / d * step, na = o.a - dy / d * step * PPS / H;
+      if (!noWorse(trouble(o, x, o.a), trouble(o, nx, na))) return rest(o, 0.5);
+      face(o, dx); o.state = 'walk'; o.t = 0.5; o.x = nx / W; o.a = na;
+      return;
+    }
+
+    if (o.t <= 0) {
+      if (o.state === 'walk' && !covered && Math.random() < 0.5) {
+        o.state = 'anim'; o.age = 0;
+        o.act = (o.kind === 'bear' || o.kind === 'polarbear') && Math.random() < 0.2 ? 'roar' : sp.anim;
+        o.t = o.kind === 'beaver' ? 1.2 : 1.8;
+      } else chooseWalk(o);
     }
     if (o.state !== 'walk') return;
-    o.x += o.vx * dt / W; o.a += o.va * dt * PPS / H;
-    if (o.a < lo || o.a > hi) { o.a = clamp(o.a, lo, hi); o.va *= -1; }
-    let minX = 20, maxX = W - 20;
-    const y = yOf(o.a), m = mountain();
-    if (o.a >= footAlt(o.x*W) && y > -40 && y < H + 40) { const h = Math.max(4, halfAt(m, y) - 12); minX = Math.max(minX, m.cx - h); maxX = Math.min(maxX, m.cx + h); }
-    if (o.x*W < minX) { o.x = minX / W; o.vx = Math.abs(o.vx); o.dir = 1; }
-    if (o.x*W > maxX) { o.x = maxX / W; o.vx = -Math.abs(o.vx); o.dir = -1; }
+    const nx = x + o.vx * dt, na = o.a + o.va * dt * PPS / H;
+    if (!noWorse(trouble(o, x, o.a), trouble(o, nx, na)) || (!inMenu(x, y) && inMenu(nx, yOf(na)))) return rest(o, rnd(0.3, 0.8));
+    o.x = nx / W; o.a = na;
+  }
+
+  // birds fly straight across, over any menu
+  function stepBird(b, dt) {
+    b.x += b.dir * BIRD_SPEED * dt / W;
+    if (b.x > 1.2) b.x = -0.2; if (b.x < -0.2) b.x = 1.2;
   }
 
   let last = 0;
@@ -741,6 +922,8 @@ const Scene = (() => {
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
     if (cam !== camTo) { const u = clamp((now - camStart) / camDur, 0, 1), e = u < 0.5 ? 4*u*u*u : 1 - Math.pow(-2*u + 2, 3)/2; cam = u >= 1 ? camTo : lerp(camFrom, camTo, e); dirty = true; }
     if (dirty) paintBackground();
+    if (now - menusAt > 150) { menusAt = now; menus = menuFn().map(r => ({ l: r.left / PS - 2, r: r.right / PS + 2, t: r.top / PS - 2, b: r.bottom / PS + 2 })); }
+    if (arriving) placeArrivals();
     ctx.drawImage(skyC, 0, 0);
     ctx.globalAlpha = night ? 0.25 : 0.85;
     for (const c of clouds) { c.x += c.v * dt; if (c.x > W + 40) c.x = -60; const y = c.y*H + cam*H/PPS*0.12; const yy = ((y % (H*1.1)) + H*1.1) % (H*1.1);
@@ -765,24 +948,25 @@ const Scene = (() => {
     for (const o of land) {
       stepLand(o, dt);
       const x = o.x * W, y = yOf(o.a);
-      if (y < -5 || y > H + 45) continue;
+      if (y < -5 || y > H + 20 || !onGround(x, y)) continue;       // never draw an animal in mid-air
+      if (cam === camTo) { const bad = trouble(o, x, o.a); if (bad.biome > 1 || bad.pond > 0.15) continue; }   // nor somewhere it may not be
       list.push({ y, draw: () => {
-        const sp = LAND[o.kind], pose = o.state === 'walk' ? 'walk' : sp.anim;
-        const f = pose === 'walk' ? Math.floor(o.age*7) % 4 : pose === 'slap' ? Math.min(3, Math.floor(o.age*5)) % 4 : Math.floor(o.age*3.5) % 4;
+        const pose = o.state === 'anim' ? o.act : 'walk';
+        const f = o.state === 'rest' ? 1 : pose === 'walk' ? Math.floor(o.age*7) % 4 : pose === 'slap' ? Math.min(3, Math.floor(o.age*5)) % 4 : Math.floor(o.age*(pose === 'shake' ? 12 : 3.5)) % 4;
+        const hop = o.kind === 'rabbit' && o.state === 'walk' ? [1.5, 0.5, 0, 0.5][f] : 0;
         const s = drawLand(o.kind, pose, f);
-        ctx.save(); ctx.translate(Math.round(x), Math.round(y)); ctx.scale(o.dir, 1);
-        ctx.fillStyle = 'rgba(10,20,30,.22)'; ctx.fillRect(-11, -1, 22, 3); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(40 * ANIMAL_SCALE)); ctx.restore();
+        ctx.save(); ctx.translate(Math.round(x * HR) / HR, Math.round(y * HR) / HR - hop); ctx.scale(o.dir * ANIMAL_SIZE, ANIMAL_SIZE);
+        ctx.fillStyle = 'rgba(10,20,30,.22)'; ctx.fillRect(-11, -2, 22, 4); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(40 * ANIMAL_SCALE)); ctx.restore();
       } });
     }
     list.sort((p, q) => p.y - q.y).forEach(e => e.draw());
 
     for (const b of birds) {                                           // birds are always in front of the trees
-      const sp = BIRDS[b.kind]; b.x += b.dir * b.v * dt / W; b.ph += dt;
-      if (b.x > 1.2) b.x = -0.2; if (b.x < -0.2) b.x = 1.2;
+      const sp = BIRDS[b.kind]; b.ph += dt; stepBird(b, dt);
       const flapping = !sp.soar || (b.ph % 4) < 1.4;
       const f = flapping ? Math.floor(b.ph * (sp.fast ? 11 : 6)) % 4 : 1;
       const s = drawBird(b.kind, f);
-      ctx.save(); ctx.translate(Math.round(b.x*W), Math.round(b.y*H + Math.sin(b.ph*(sp.fast ? 3 : 1.4))*4)); ctx.scale(b.dir, 1); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(22 * ANIMAL_SCALE)); ctx.restore();
+      ctx.save(); ctx.translate(Math.round(b.x*W*HR) / HR, Math.round((b.y*H + Math.sin(b.ph*(sp.fast ? 3 : 1.4))*2)*HR) / HR); ctx.scale(b.dir * ANIMAL_SIZE, ANIMAL_SIZE); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(22 * ANIMAL_SCALE)); ctx.restore();
     }
     ctx.fillStyle = 'rgba(255,255,255,.85)';
     for (const f of flakes) { f.y += f.v*dt; f.x += Math.sin(now/900 + f.p)*4*dt + 2*dt; if (f.y > H) { f.y = -2; f.x = Math.random()*W; } if (f.x > W) f.x = 0; ctx.fillRect(Math.round(f.x), Math.round(f.y), f.s, f.s); }
@@ -794,20 +978,22 @@ const Scene = (() => {
     const w = Math.ceil(innerWidth / PS), h = Math.ceil(innerHeight / PS);
     if (w === W && h === H && skyC) return;
     const widthChanged = Math.abs(w - W) > 20 || !trees.length;
-    W = w; H = h; cv.width = W; cv.height = H; ctx.imageSmoothingEnabled = false;
+    W = w; H = h; cv.width = W * HR; cv.height = H * HR; ctx.setTransform(HR, 0, 0, HR, 0, 0); ctx.imageSmoothingEnabled = false;
     skyC = canvas(W, H); mtnC = canvas(W, H); dirty = true;
     if (widthChanged) plantTrees();
     flakes = Array.from({ length: Math.round(W*H/1700) }, () => ({ x: Math.random()*W, y: Math.random()*H, v: rnd(7, 18), p: rnd(0, 9), s: Math.random() < 0.12 ? 2 : 1 }));
   }
 
   return {
-    init(el, gap) {
-      cv = el; ctx = cv.getContext('2d'); gapFn = gap; resize(); populate(); setLevel(0);
+    init(el, gap, menuRects) {
+      cv = el; ctx = cv.getContext('2d'); gapFn = gap; menuFn = menuRects; resize(); populate(); setLevel(0);
       clouds = [0.1, 0.3, 0.55, 0.8].map(y => ({ x: rnd(0, W), y, r: rnd(7, 13), v: rnd(2, 5) }));
+      arriving = true;                       // settle everyone somewhere permitted
       addEventListener('resize', resize); requestAnimationFrame(frame);
     },
     setCamera(points, instant) {
       if (points === camTo) return;
+      arriving = true; menusAt = 0;            // re-measure the new screen's menus
       if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) { cam = camTo = points; dirty = true; return; }
       camFrom = cam; camTo = points; camStart = performance.now(); camDur = 700 + Math.min(1300, Math.abs(points - cam)*260);
     },
@@ -1146,6 +1332,7 @@ const Sound = (() => {
       const answerForm = document.getElementById('answerForm');
       const solutionPanel = document.getElementById('solutionPanel');
       const answerInput = document.getElementById('answerInput');
+      document.getElementById('navRow').classList.toggle('hidden', !stageState.solved);
 
       if (stageState.solved) {
         answerForm.classList.add('hidden');
@@ -1584,7 +1771,8 @@ const Sound = (() => {
         if (view !== 'problem') return null;
         const r = document.getElementById('viewGap').getBoundingClientRect();
         return r.top + r.height / 2;
-      });
+      }, () => [...document.querySelectorAll('header, .panel, #beginBtn, #homeSection h2, #navRow button, #feedbackBanner')]
+        .map(el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.height > 0));
       Scene.setNight(document.documentElement.classList.contains('dark'));
       const init = () => renderApp();
       if (typeof renderMathInElement === 'function') {
