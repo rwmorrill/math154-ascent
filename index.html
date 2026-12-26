@@ -237,7 +237,7 @@
 
         <div id="navRow" class="hidden mt-3 flex justify-between gap-2">
           <button id="prevStageBtn" type="button" class="hidden px-5 py-2.5 rounded-xl border-2 border-[#1E2A32] dark:border-slate-400 bg-white dark:bg-slate-800 font-semibold text-sm">&larr; Previous Problem</button>
-          <button id="nextStageBtn" type="button" class="ml-auto px-5 py-2.5 rounded-xl bg-[#1E2A32] dark:bg-white text-white dark:text-[#1E2A32] font-semibold text-sm">Next Problem &rarr;</button>
+          <button id="nextStageBtn" type="button" class="ml-auto px-5 py-2.5 rounded-xl border-[3px] border-white shadow-[0_0_0_2px_#1E2A32,0_4px_10px_rgba(0,0,0,0.35)] bg-[#1E2A32] text-white font-semibold text-sm">Next Problem &rarr;</button>
         </div>
 
       <!-- hints and solutions sit underneath the answer box -->
@@ -474,6 +474,7 @@ const Scene = (() => {
     beaver: { band: [-0.7, 1.3], anim: 'slap'  },
     coyote: { band: [-0.9, 1.3], anim: 'pant' },
     puma:   { band: [3.4, 7.4], anim: 'lick' },
+    duck:   { band: [-0.6, -0.1], anim: 'graze', speed: 8 },
     rabbit: { band: [-0.9, 1.3], anim: 'graze' },
     deer:   { band: [3.4, 7.4],  anim: 'graze' },
     moose:  { band: [3.4, 7.4],  anim: 'graze' },
@@ -490,6 +491,28 @@ const Scene = (() => {
       const step = pose === 'walk' ? [[2,-2,-2,2],[0,0,0,0],[-2,2,2,-2],[0,0,0,0]][f] : [0,0,0,0];
       const leg = (x, len, w, c, i) => { L(x, base - len, x + step[i], base - 1, c, w); R(x + step[i] - w/2 + 0.5, base - 1, w + 1, 2, '#2a2024'); };
       const graze = pose === 'graze', bite = graze && f % 2 ? 1 : 0;
+      if (kind === 'duck') {                                     // mallard drake, sitting on the water
+        const bob = pose === 'walk' ? f % 2 : 0;
+        T([[12,37],[9,28],[18,32]], '#efeae0'); R(9, 27, 4, 2, '#1c1a22'); E(19, 33, 11, 4.5, '#a8a4a0'); R(11, 35, 17, 3, '#8b8682'); E(27, 33, 4.5, 4.5, '#7a3f2e');
+        T([[13,31],[23,31],[17,35]], '#6f6258'); R(15, 33, 6, 2, '#3b55a8');
+        if (pose === 'graze') {                                  // head down, bill in the water
+          const peck = f % 2, hy = 34 + peck;
+          L(27, 31, 32, hy - 1, '#1f8a58', 5); E(33, hy, 4.5, 3.5, '#1f8a58'); R(28, 32, 4, 1, '#ffffff'); R(36, hy, 5, 3, '#f2c12e'); R(33, hy - 2, 2, 2, '#14101a');
+          if (peck) for (const [x, y] of [[40,32],[43,35],[45,30]]) R(x, y, 2, 2, '#e4f6ff');
+          return;
+        }
+        const hy = 24 + bob;
+        L(27, 31, 30, hy + 2, '#1f8a58', 5); E(31, hy, 4.5, 4, '#1f8a58'); R(27, hy + 5, 6, 1, '#ffffff'); R(34, hy, 7, 3, '#f2c12e'); R(32, hy - 2, 2, 2, '#14101a');
+        return;
+      }
+      if (kind === 'beaver' && pose.startsWith('swim')) {        // only head, back and tail above the water
+        const up = pose === 'swimslap' ? [6, 9, 0, 0][f] : 0, bob = pose === 'swim' ? f % 2 : 0;
+        L(14, 36, 9, 36 - up, '#4a3128', 3); E(7, 36 - up, 6, 1.6, '#4a3128');
+        T([[11,38],[14,33],[20,31 + bob],[26,32 + bob],[30,38]], '#8a5a36');
+        const hy = 32 + bob;
+        E(31, hy, 6, 5, '#8a5a36'); E(35, hy + 2, 3, 2.2, '#c99a6c'); R(28, hy - 7, 3, 3, '#6b4228'); R(33, hy - 2, 2, 2, '#14101a'); R(37, hy, 2, 2, '#3a2420');
+        return;
+      }
       if (kind === 'beaver') {
         const up = pose === 'slap' ? [6, 9, 0, 0][f] : 0;
         L(14, 34, 9, 37 - up, '#4a3128', 3); E(7, 37 - up, 6, 2.4, '#4a3128'); L(4, 37 - up, 10, 37 - up, '#6b4a3a');
@@ -687,6 +710,9 @@ const Scene = (() => {
   }
   const cabinX = () => Math.round(Math.max(34, W * 0.24));
   const CABIN_A = -0.55, pondX = () => W * 0.74, POND_A = -0.35;
+  const pondRX = () => Math.min(46, W * 0.2), POND_RY = 10;
+  // 1 at the pond's edge, under 1 on the water, 3 at three times the pond's radius
+  const pondDist = (x, y, shrinkX = 0, shrinkY = 0) => Math.hypot((x - pondX()) / (pondRX() - shrinkX), (y - yOf(POND_A)) / (POND_RY - shrinkY));
 
   /* ---------- background layers ---------- */
   const rgb = h => [1,3,5].map(i => parseInt(h.slice(i, i+2), 16));
@@ -743,8 +769,7 @@ const Scene = (() => {
     const fx = m.cx, fy = m.sy;                                       // summit flag
     gk.R(fx, fy - 14, 1, 16, '#4a3428'); gk.T([[fx+1,fy-14],[fx+12,fy-10],[fx+1,fy-6]], '#e24b4b');
     const py = yOf(POND_A);
-    if (py > -20 && py < H + 20) { gk.E(pondX(), py, Math.min(46, W*0.2), 10, night ? '#1d3a66' : '#3f8fc4'); gk.E(pondX() - 6, py - 2, Math.min(30, W*0.13), 4, night ? '#2b4d80' : '#6fb6de');
-      for (let i = 0; i < 9; i++) gk.R(pondX() + 18 - i*3, py + 4 + (i%3) - 1, 2, 2, '#7a5134'); }
+    if (py > -20 && py < H + 20) { gk.E(pondX(), py, pondRX(), POND_RY, night ? '#1d3a66' : '#3f8fc4'); gk.E(pondX() - 6, py - 2, Math.min(30, W*0.13), 4, night ? '#2b4d80' : '#6fb6de'); }
     dirty = false;
   }
 
@@ -771,6 +796,9 @@ const Scene = (() => {
     const r = roll();
     add(['wolf'], 3);   add([r < 0.2 ? 'bear' : r < 0.3 ? 'polarbear' : 'wolf'], 1);
     add(['ewe'], 1); add(['goat'], 1); add(['ewe', 'goat'], 1); add(['ram'], 1);
+    add(['duck'], 1);
+    for (const o of land) if (o.kind === 'duck' || o.kind === 'beaver') {
+      o.x = (pondX() + rnd(-0.5, 0.5) * pondRX() + (o.kind === 'duck' ? -8 : 8)) / W; o.a = POND_A + rnd(-0.03, 0.03); }
   }
   function setLevel(n) {
     n = clamp(n, 0, 3); if (n === level) return; level = n; birds = [];
@@ -786,12 +814,14 @@ const Scene = (() => {
   /* ---------- where land animals may stand ----------
      Biomes: 0 meadow, 1 forest, 2 rock, 3 snow (including the snowy cap on the peak).
      An animal may roam one biome either side of home. Only the beaver may use the pond. */
-  const HOME = { rabbit: 0, beaver: 0, coyote: 0, deer: 1, moose: 1, puma: 1, wolf: 2, bear: 2, polarbear: 2, ram: 3, ewe: 3, goat: 3 };
+  const HOME = { duck: 0, rabbit: 0, beaver: 0, coyote: 0, deer: 1, moose: 1, puma: 1, wolf: 2, bear: 2, polarbear: 2, ram: 3, ewe: 3, goat: 3 };
   const EDGES = [1.6, 8, 12.8];          // altitudes where one biome becomes the next
 
   // 0 means the spot is fine; bigger means further into forbidden ground
   function trouble(o, x, a) {
     const y = yOf(a), m = mountain(), home = HOME[o.kind];
+    const none = { sky: 0, biome: 0, pond: 0, edge: 0, range: 0, water: 0 };
+    if (o.kind === 'duck') return { ...none, water: Math.max(0, pondDist(x, y, 7, 3) - 1) };   // never leaves the water
     const sky = onGround(x, y) ? 0 : Math.max(1, Math.abs(x - m.cx) - (halfAt(m, y) - 6));
     let biome = 0;
     if (home + 1 < 3) {                  // keep out of the biomes too far above
@@ -801,12 +831,13 @@ const Scene = (() => {
     }
     if (home - 1 > 0) biome += Math.max(0, EDGES[home - 2] - a);
     let pond = 0;
-    if (o.kind !== 'beaver') pond = Math.max(0, 1 - Math.hypot((x - pondX()) / (Math.min(46, W * 0.2) + 8), (y - yOf(POND_A)) / 15));
-    return { sky, biome, pond, edge: Math.max(0, 9 - x, x - (W - 9)) };
+    if (o.kind !== 'beaver') pond = Math.max(0, 1 - Math.hypot((x - pondX()) / (pondRX() + 8), (y - yOf(POND_A)) / (POND_RY + 5)));
+    const range = o.kind === 'beaver' ? Math.max(0, pondDist(x, y) - 3) : 0;       // beaver stays near its pond
+    return { ...none, sky, biome, pond, range, edge: Math.max(0, 9 - x, x - (W - 9)) };
   }
-  const allowed = (o, x, a) => { const t = trouble(o, x, a); return !t.sky && !t.biome && !t.pond && !t.edge; };
+  const allowed = (o, x, a) => { const t = trouble(o, x, a); return Object.values(t).every(v => !v); };
   // a step is fine if it never makes anything worse (so an animal can always walk back out)
-  const noWorse = (from, to) => ['sky', 'biome', 'pond', 'edge'].every(k => to[k] <= from[k] + 1e-6);
+  const noWorse = (from, to) => Object.keys(to).every(k => to[k] <= from[k] + 1e-6);
 
   // nearest permitted spot that no menu covers, reachable in a straight line
   function escapeSpot(o) {
@@ -834,6 +865,7 @@ const Scene = (() => {
     const behindMenu = new Set([...onScreen].filter(o => inMenu(o.x * W, yOf(o.a))));
     cam = camTo;
     for (const o of land) {
+      if (o.kind === 'duck' || o.kind === 'beaver') continue;          // they live at the pond
       const [lo, hi] = LAND[o.kind].band;
       // an animal you can see stays put, as long as it is still allowed where it is
       if (onScreen.has(o) && !behindMenu.has(o) && allowed(o, o.x * W, o.a)) continue;
@@ -867,7 +899,7 @@ const Scene = (() => {
       let dx = Math.cos(ang), dy = Math.sin(ang) * 0.6;
       if (i < 8 && want !== null && Math.abs(want - o.a) > 0.25 && Math.random() < 0.75) dy = Math.sign(want - o.a) * rnd(0.45, 0.9);
       if (o.a < lo) dy = Math.abs(dy); else if (o.a > hi) dy = -Math.abs(dy);      // drift back home
-      const len = Math.hypot(dx, dy) || 1, vx = dx / len * LAND_SPEED, va = dy / len * LAND_SPEED;
+      const len = Math.hypot(dx, dy) || 1, speed = LAND[o.kind].speed || LAND_SPEED, vx = dx / len * speed, va = dy / len * speed;
       if (!canFace(o, vx)) continue;
       const ahead = s => [x + vx * s, o.a + va * s * PPS / H];
       if (!noWorse(here, trouble(o, ...ahead(0.15))) || !noWorse(here, trouble(o, ...ahead(0.7)))) continue;
@@ -890,7 +922,7 @@ const Scene = (() => {
       o.goal = escapeSpot(o); o.wait = 1.5;
     }
     if (o.goal) {
-      const dx = o.goal.x - x, dy = yOf(o.goal.a) - y, d = Math.hypot(dx, dy), step = LAND_SPEED * dt;
+      const dx = o.goal.x - x, dy = yOf(o.goal.a) - y, d = Math.hypot(dx, dy), step = (sp.speed || LAND_SPEED) * dt;
       if (d <= step) { o.x = o.goal.x / W; o.a = o.goal.a; rest(o, rnd(0.4, 1)); return; }
       const nx = x + dx / d * step, na = o.a - dy / d * step * PPS / H;
       if (!noWorse(trouble(o, x, o.a), trouble(o, nx, na))) return rest(o, 0.5);
@@ -899,7 +931,7 @@ const Scene = (() => {
     }
 
     if (o.t <= 0) {
-      if (o.state === 'walk' && !covered && Math.random() < 0.5) {
+      if (o.state === 'walk' && sp.anim && !covered && Math.random() < 0.5) {
         o.state = 'anim'; o.age = 0;
         o.act = (o.kind === 'bear' || o.kind === 'polarbear') && Math.random() < 0.2 ? 'roar' : sp.anim;
         o.t = o.kind === 'beaver' ? 1.2 : 1.8;
@@ -937,7 +969,7 @@ const Scene = (() => {
       const x = t.x * W, y = yOf(t.a);
       if (y < -4 || y > H + 50 || !onGround(x, y)) continue;
       if (Math.abs(x - cx) < 46 && t.a > CABIN_A - 1.1 && t.a < CABIN_A + 0.55) continue;
-      if (Math.abs(x - pondX()) < 46 && Math.abs(t.a - POND_A) < 0.45) continue;
+      if (Math.abs(x - pondX()) < 52 && t.a > POND_A - 1 && t.a < POND_A + 0.45) continue;
       if (Math.abs(x - trailX(t.a)) < 9) continue;
       list.push({ y, draw: () => { const s = drawTree(t.size, t.snow, t.hue); ctx.drawImage(s, Math.round(x - s.width/2), Math.round(y - s.height + 2)); } });
     }
@@ -953,10 +985,19 @@ const Scene = (() => {
       list.push({ y, draw: () => {
         const pose = o.state === 'anim' ? o.act : 'walk';
         const f = o.state === 'rest' ? 1 : pose === 'walk' ? Math.floor(o.age*7) % 4 : pose === 'slap' ? Math.min(3, Math.floor(o.age*5)) % 4 : Math.floor(o.age*(pose === 'shake' ? 12 : 3.5)) % 4;
+        const afloat = o.kind === 'duck' || (o.kind === 'beaver' && pondDist(x, y) < 0.95);
         const hop = o.kind === 'rabbit' && o.state === 'walk' ? [1.5, 0.5, 0, 0.5][f] : 0;
-        const s = drawLand(o.kind, pose, f);
+        const s = o.kind === 'beaver' && afloat
+          ? drawLand(o.kind, o.state === 'anim' ? 'swimslap' : 'swim', o.state === 'anim' ? Math.min(3, Math.floor(o.age*5)) : Math.floor(o.age*(o.state === 'walk' ? 4 : 1.5)) % 4)
+          : drawLand(o.kind, pose, f);
+        if (afloat) {                                          // wake and ripples
+          const u = (o.age * 1.3) % 1, w = 7 + u * 5;
+          ctx.fillStyle = `rgba(225,244,255,${0.9 - u * 0.6})`;
+          ctx.fillRect(x - w, y - 1, 4, 1); ctx.fillRect(x + w - 4, y - 1, 4, 1); ctx.fillRect(x - w * 0.6, y + 1, w * 1.2, 0.7);
+          if (o.state === 'walk') { ctx.fillRect(x - o.dir * (w + 3), y - 2, 3, 0.7); ctx.fillRect(x - o.dir * (w + 3), y + 1, 3, 0.7); }
+        }
         ctx.save(); ctx.translate(Math.round(x * HR) / HR, Math.round(y * HR) / HR - hop); ctx.scale(o.dir * ANIMAL_SIZE, ANIMAL_SIZE);
-        ctx.fillStyle = 'rgba(10,20,30,.22)'; ctx.fillRect(-11, -2, 22, 4); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(40 * ANIMAL_SCALE)); ctx.restore();
+        ctx.fillStyle = 'rgba(10,20,30,.22)'; if (!afloat) ctx.fillRect(-11, -2, 22, 4); ctx.drawImage(s, -Math.round(24 * ANIMAL_SCALE), -Math.round(40 * ANIMAL_SCALE)); ctx.restore();
       } });
     }
     list.sort((p, q) => p.y - q.y).forEach(e => e.draw());
