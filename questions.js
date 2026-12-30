@@ -114,7 +114,7 @@ const DEFAULT_SETS = [
       {
         stage: 'Summit Push',
         prompt: 'Evaluate $8^{-2/3}$.',
-        answers: ['1/4', '0.25'],
+        answers: ['1/4', '0.25', '.25'],
         hint: 'An exponent of $1/3$ means to take a cube root, and a negative exponent means to flip the fraction.',
         solution: 'Take the cube root first: $8^{1/3} = 2$. Raise it to the power of $-2$: $2^{-2} = \\frac{1}{2^2} = \\frac{1}{4}$.'
       }
@@ -246,7 +246,7 @@ const DEFAULT_SETS = [
       {
         stage: 'Ridge Walk',
         prompt: 'Evaluate: $$\\sin\\left(\\frac{\\pi}{6}\\right) + \\cos(\\pi)$$',
-        answers: ['-1/2', '-0.5'],
+        answers: ['-1/2', '-0.5', '-.5'],
         hint: '$\\sin\\left(\\frac{\\pi}{6}\\right) = \\frac{1}{2}$ and $\\cos(\\pi) = -1$.',
         solution: 'We have $\\sin\\left(\\frac{\\pi}{6}\\right) = \\frac{1}{2}$ and $\\cos(\\pi) = -1$. Adding them gives $\\frac{1}{2} - 1 = -\\frac{1}{2}$.'
       },
