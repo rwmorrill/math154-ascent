@@ -160,7 +160,7 @@
         </button>
 
         <!-- Archive Switcher -->
-        <button id="openArchiveBtn" title="Practice Other Days" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" aria-label="Archive">
+        <button id="openArchiveBtn" title="Practice Previous Days" class="p-2 rounded-full hover:bg-slate-200/70 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 transition-colors" aria-label="Practice previous days">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
           </svg>
@@ -286,6 +286,7 @@
       </div>
       <div class="mt-5 flex flex-col sm:flex-row items-center justify-center gap-3">
         <button id="shareResultsBtn" type="button" class="w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#2E6B56] hover:bg-[#245745] text-white font-semibold text-sm">Share Results</button>
+        <button id="clearResultsBtn" type="button" class="hidden w-full sm:w-auto px-7 py-3 rounded-2xl bg-[#2E6B56] hover:bg-[#245745] text-white font-semibold text-sm">Clear Results</button>
         <button id="reviewSolutionsBtn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-2xl border-2 border-slate-300 dark:border-slate-600 text-sm font-medium">Review Solutions</button>
       </div>
       <pre id="sharePreviewBox" class="mt-4 mx-auto max-w-md p-3 rounded-xl bg-slate-100 dark:bg-slate-900 font-mono text-xs text-left whitespace-pre-wrap"></pre>
@@ -329,7 +330,7 @@
   <div id="archiveModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45 backdrop-blur-sm">
     <div class="bg-white dark:bg-[#162028] w-full max-w-md max-h-[80vh] rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl flex flex-col overflow-hidden animate-pop">
       <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <h2 class="font-serif text-xl font-bold">Practice Archive</h2>
+        <h2 class="font-serif text-xl font-bold">Practice Previous Days</h2>
         <button id="closeArchiveBtn" class="p-1.5 rounded-full hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500">✕</button>
       </div>
       <div id="archiveList" class="p-4 overflow-y-auto space-y-2"></div>
@@ -1177,12 +1178,13 @@ const Sound = (() => {
 
     let activeSetIndex = todaySetIndex;
     let isArchiveMode = false;
+    let practiceNumber = null; // which earlier Ascent is being practised
     let activeStageIndex = 0; // 0, 1, or 2
     let view = 'home';        // 'home' | 'problem' | 'summary'
     let reviewing = false;
 
     function getCurrentProgressKey() {
-      return isArchiveMode ? `archive_${dailySets[activeSetIndex].id}` : `daily_${todayKey}`;
+      return isArchiveMode ? `archive_${practiceNumber}` : `daily_${todayKey}`;
     }
 
     function getDayState() {
@@ -1304,7 +1306,7 @@ const Sound = (() => {
 
       document.getElementById('archiveBanner').classList.toggle('hidden', !isArchiveMode);
       document.getElementById('archiveBannerLabel').textContent = set.title || `Set #${activeSetIndex + 1}`;
-      document.getElementById('ascentDayBadge').textContent = isArchiveMode ? `Practice Set #${activeSetIndex + 1}` : `Ascent #${todayAscentNumber}`;
+      document.getElementById('ascentDayBadge').textContent = isArchiveMode ? `Practice • Ascent #${practiceNumber}` : `Ascent #${todayAscentNumber}`;
       document.getElementById('ascentDateLabel').textContent = isArchiveMode
         ? (set.title || '')
         : new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
@@ -1405,7 +1407,7 @@ const Sound = (() => {
     }
 
     function renderCompletionSummary(set, dayState, totalScore) {
-      const label = isArchiveMode ? `Practice Set #${activeSetIndex + 1}` : `Math 154 Ascent #${todayAscentNumber}`;
+      const label = isArchiveMode ? `Practice Ascent #${practiceNumber}` : `Math 154 Ascent #${todayAscentNumber}`;
       document.getElementById('compDayLabel').textContent = label;
       document.getElementById('compTotalScore').textContent = formatScore(totalScore);
       document.getElementById('compTotalTime').textContent = secs(setTime(dayState));
@@ -1433,10 +1435,13 @@ const Sound = (() => {
       document.getElementById('sumBestTime').textContent = secs(times.length ? Math.min(...times) : null);
 
       document.getElementById('sharePreviewBox').textContent = getShareText(totalScore);
+      document.getElementById('shareResultsBtn').classList.toggle('hidden', isArchiveMode);
+      document.getElementById('sharePreviewBox').classList.toggle('hidden', isArchiveMode);
+      document.getElementById('clearResultsBtn').classList.toggle('hidden', !isArchiveMode);
     }
 
     function getShareText(totalScore) {
-      const num = isArchiveMode ? (activeSetIndex + 1) : todayAscentNumber;
+      const num = isArchiveMode ? practiceNumber : todayAscentNumber;
       const dayState = getDayState();
       const squares = dayState.stages.map(st => getScoreSquare(st.score)).join('');
       return `Math 154 Ascent #${num}\nMy peak: ${formatScore(totalScore)}\n${squares}\nTry out your climb at https://rwmorrill.github.io/math154-ascent/\n⛰️⛰️⛰️⛰️⛰️⛰️`;
@@ -1593,34 +1598,47 @@ const Sound = (() => {
       document.getElementById('statsModal').classList.add('hidden');
     });
 
+    document.getElementById('clearResultsBtn').addEventListener('click', () => {
+      if (!isArchiveMode) return;                  // today's results can never be cleared
+      delete allProgress[getCurrentProgressKey()];
+      saveAllProgress(allProgress);
+      Sound.play('next');
+      showToast('Results cleared. Ready to climb again.');
+      go('home');
+    });
+
     document.getElementById('openArchiveBtn').addEventListener('click', () => {
       const list = document.getElementById('archiveList');
       list.innerHTML = '';
-      dailySets.forEach((s, idx) => {
-        const key = idx === todaySetIndex ? `daily_${todayKey}` : `archive_${s.id}`;
-        const prog = allProgress[key];
+      // earlier days only; stop before the question bank repeats today's set
+      const oldest = Math.max(1, todayAscentNumber - dailySets.length + 1);
+      if (todayAscentNumber === oldest) list.innerHTML = '<p class="text-sm text-slate-500 text-center py-4">No previous days yet.</p>';
+      for (let num = todayAscentNumber - 1; num >= oldest; num--) {
+        const idx = (num - 1) % dailySets.length, set = dailySets[idx];
+        const date = new Date(EPOCH_DATE); date.setDate(date.getDate() + num - 1);
+        const prog = allProgress[`archive_${num}`];
         const done = prog && prog.stages.every(st => st.solved);
         const btn = document.createElement('button');
         btn.className = 'w-full text-left px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/70 flex items-center justify-between gap-3 transition-colors';
         btn.innerHTML = `
           <div>
             <div class="flex items-center gap-2">
-              <span class="font-mono text-xs font-bold text-slate-500">#${idx + 1}</span>
-              <span class="text-sm font-semibold">${s.title || `Set #${idx + 1}`}</span>
-              ${idx === todaySetIndex ? '<span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-[#2E6B56] dark:bg-emerald-950 dark:text-emerald-300">Today</span>' : ''}
+              <span class="font-mono text-xs font-bold text-slate-500">#${num}</span>
+              <span class="text-sm font-semibold">${set.title || `Set #${idx + 1}`}</span>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">3 problems &bull; 15 pts max</p>
+            <p class="text-xs text-slate-500 mt-0.5">${date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} &bull; 3 problems &bull; 15 pts max</p>
           </div>
           <span>${done ? '🏔️' : '→'}</span>
         `;
         btn.addEventListener('click', () => {
           activeSetIndex = idx;
-          isArchiveMode = (idx !== todaySetIndex);
+          practiceNumber = num;
+          isArchiveMode = true;
           document.getElementById('archiveModal').classList.add('hidden');
           go('home');
         });
         list.appendChild(btn);
-      });
+      }
       document.getElementById('archiveModal').classList.remove('hidden');
     });
     document.getElementById('closeArchiveBtn').addEventListener('click', () => {
