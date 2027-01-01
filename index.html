@@ -1420,7 +1420,7 @@ const Sound = (() => {
         div.innerHTML = `
           <div class="text-[11px] font-mono text-slate-500">Problem ${idx + 1}</div>
           <div class="font-mono text-lg font-bold text-[#2E6B56] dark:text-emerald-400">${formatScore(st.score)} pts</div>
-          <div class="text-[11px] text-slate-500">${st.wrong === 0 ? '1 try' : `${st.wrong + 1} tries`}</div>
+          <div class="text-[11px] text-slate-500">${st.wrong === 0 ? 'first try!' : `${st.wrong + 1} tries`}</div>
           <div class="font-mono text-xs mt-0.5">⏱ ${secs(st.ms)}</div>
         `;
         bd.appendChild(div);
@@ -1553,6 +1553,17 @@ const Sound = (() => {
       if (next === -1) return showSummary();
       Sound.play('next');
       go('problem', next);
+    });
+    // Enter on a keyboard also presses "Next Problem" / "View Summary"
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' || e.repeat) return;
+      const nextBtn = document.getElementById('nextStageBtn');
+      if (!nextBtn.offsetParent) return;                       // button not on screen
+      if (document.querySelector('#statsModal:not(.hidden), #archiveModal:not(.hidden), #manageModal:not(.hidden)')) return;
+      const focused = e.target.closest('button, a, input, textarea, select');
+      if (focused && focused.offsetParent) return;             // let that control handle Enter itself
+      e.preventDefault();
+      nextBtn.click();
     });
     document.getElementById('prevStageBtn').addEventListener('click', () => {
       Sound.play('next');
