@@ -119,6 +119,12 @@
     .panel { background: rgba(255,255,255,0.93); border: 2px solid #1E2A32; border-radius: 18px; box-shadow: 0 5px 0 rgba(30,42,50,0.35); }
     .dark .panel { background: rgba(18,27,38,0.92); border-color: #6b7f99; }
     #viewGap { height: clamp(170px, 34vh, 380px); }
+    /* Pictures in questions sit on a white card so black-line graphs read in light and dark mode */
+    #promptBox img, #hintText img, #solutionBody img {
+      background: #fff; border: 2px solid #1E2A32; border-radius: 12px; padding: 8px; box-sizing: border-box;
+      object-fit: contain; max-width: 100% !important;
+    }
+    #promptBox img { height: min(300px, 34vh); min-height: 170px; width: auto; }
     .title-art { color: #fff; text-shadow: 0 3px 0 #1E2A32, 2px 0 0 #1E2A32, -2px 0 0 #1E2A32, 0 -2px 0 #1E2A32; }
     .confetti-dot { z-index: 70; }
     .shake-now { animation: shake 0.35s ease-in-out; }
@@ -1110,7 +1116,7 @@ const Sound = (() => {
       THEME: 'math154_ascent_theme_v1',
     };
 
-    const EPOCH_DATE = new Date('2026-12-19T00:00:00'); // Anchor date for Ascent #1
+    const EPOCH_DATE = new Date('2026-09-19T00:00:00'); // Anchor date for Ascent #1
 
     function getLocalDateKey(date = new Date()) {
       return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -1386,6 +1392,7 @@ const Sound = (() => {
         solBody.innerHTML = (problem.solution || '').replace(/\n/g, '<br/>');
         renderMathIn(solBody);
 
+        requestAnimationFrame(fitViewGap);
         const allDone = getDayState().stages.every(s => s.solved);
         document.getElementById('prevStageBtn').classList.toggle('hidden', !(reviewing && idx > 0));
         document.getElementById('nextStageBtn').textContent =
@@ -1420,7 +1427,7 @@ const Sound = (() => {
         div.innerHTML = `
           <div class="text-[11px] font-mono text-slate-500">Problem ${idx + 1}</div>
           <div class="font-mono text-lg font-bold text-[#2E6B56] dark:text-emerald-400">${formatScore(st.score)} pts</div>
-          <div class="text-[11px] text-slate-500">${st.wrong === 0 ? 'first try!' : `${st.wrong + 1} tries`}</div>
+          <div class="text-[11px] text-slate-500">${st.wrong === 0 ? 'first try' : `${st.wrong + 1} tries`}</div>
           <div class="font-mono text-xs mt-0.5">⏱ ${secs(st.ms)}</div>
         `;
         bd.appendChild(div);
@@ -1534,9 +1541,33 @@ const Sound = (() => {
     });
 
     // ---------- navigation ----------
+    // Shrink the open "mountain window" so the answer box (or Next button) is on screen without scrolling
+    function fitViewGap() {
+      if (view !== 'problem') return;
+      const gap = document.getElementById('viewGap');
+      const form = document.getElementById('answerForm');
+      const last = form.classList.contains('hidden') ? document.getElementById('navRow') : form;
+      const imgs = [...document.querySelectorAll('#promptBox img')];
+      gap.style.height = '';
+      imgs.forEach(img => { img.style.height = ''; img.style.minHeight = ''; });
+      const overflow = () => last.getBoundingClientRect().bottom + window.scrollY + 10 - window.innerHeight;
+      let over = overflow();
+      if (over > 0) gap.style.height = `${Math.max(24, gap.offsetHeight - over)}px`;
+      // still too tall (small screens): shrink the pictures as well, but keep them readable
+      imgs.forEach(img => {
+        over = overflow();
+        if (over <= 0 || !img.offsetHeight) return;
+        img.style.minHeight = '0';
+        img.style.height = `${Math.max(150, img.offsetHeight - over)}px`;
+      });
+    }
+    new ResizeObserver(fitViewGap).observe(document.getElementById('promptBox'));   // pictures and math load late
+    window.addEventListener('resize', fitViewGap);
+
     function go(nextView, idx = 0, isReview = false) {
       view = nextView; activeStageIndex = idx; reviewing = isReview;
       renderApp();
+      fitViewGap();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
     function showSummary() { Sound.play('summary'); go('summary'); launchConfetti(); }
