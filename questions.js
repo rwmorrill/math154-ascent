@@ -839,7 +839,7 @@ const DEFAULT_SETS = [
         solution: '$f\'(2) = 3(2^2) = 12$.'
       },
       {
-        stage: 'Ridge Walk',
+        stage: 'Ridge Walk', 
         prompt: 'A function $f$ satisfies $f(0) = 2$, $f(1) = 3$, $f(3) = -2$, $f(4) = 9$, and has a discontinuity at $x = 2$ (and is continuous elsewhere). Using the IVT, what is the maximum number of roots you can guarantee $f$ has?',
         answers: ['1', '1.0'],
         hint: 'The IVT only applies on intervals where $f$ is continuous. It cannot be used across the discontinuity at $x = 2$.',
@@ -1050,10 +1050,10 @@ const DEFAULT_SETS = [
       },
       {
         stage: 'Summit Push',
-        prompt: 'If $f(x) = \\sin(x^2)$, what is $f\'(0)$?',
-        answers: ['0', '0.0', '.0'],
+        prompt: 'If $f(x) = \\sin(x^2+3x)$, what is $f\'(0)$?',
+        answers: ['3', '3.0'],
         hint: 'Use the chain rule: $\\frac{d}{dx}[f(g(x))] = f\'(g(x))g\'(x)$.',
-        solution: '$f\'(0) = 0 \\cdot \\cos(0) = 0$.'
+        solution: '$f\'(x) = (2x + 3)\\cos(x^2 + 3x)$, so $f\'(0) = (0 + 3) \\cdot \\cos(0) = 3$.'
       }    ]
   },
   {
@@ -1093,10 +1093,10 @@ const DEFAULT_SETS = [
       },
       {
         stage: 'Ridge Walk',
-        prompt: 'Evaluate: $$\\lim_{x \\to 0} \\frac{\\cos(x) - 0}{1}$$',
+        prompt: 'Evaluate: $$\\lim_{x \\to 0} \\frac{\\cos(x) - x}{e^x}$$',
         answers: ['1', '1.0'],
         hint: 'Substitute $x = 0$.',
-        solution: '$\\cos(0) = 1$.'
+        solution: '$\\cos(0) = 1$, $e^0 = 1$, so the limit is $\\frac{1-0}{1} = 1$.'
       },
       {
         stage: 'Summit Push',
@@ -1155,7 +1155,7 @@ const DEFAULT_SETS = [
         stage: 'Summit Push',
         prompt: 'If $f(x) = e^{2x}$, what is $f\'\'\'(0)$?',
         answers: ['8', '8.0'],
-        hint: 'Each derivative brings down a factor of $2$: $f^{(n)}(x) = 2^n e^{2x}$.',
+        hint: 'Each derivative brings down a factor of $2$. Differentiate three times.',
         solution: '$f\'\'\'(0) = 2^3 e^0 = 8$.'
       }    ]
   },
@@ -1216,15 +1216,15 @@ const DEFAULT_SETS = [
         stage: 'Warm-Up',
         prompt: 'What is the relative rate of change $\\frac{f\'(x)}{f(x)}$ of $f(x) = x^2$ at $x = 2$?',
         answers: ['1', '1.0'],
-        hint: '$f\'(x) = 2x$, so $\\frac{f\'(x)}{f(x)} = \\frac{2}{x}$.',
-        solution: 'At $x = 2$, $\\frac{2}{2} = 1$.'
+        hint: 'compute $f\'(x)$ using the power rule and divide by $f(x) = x^2$.',
+        solution: 'The relative rate of change is $\\frac{f\'(x)}{f(x)} = \\frac{2}{x}$. At $x = 2$, $\\frac{2}{2} = 1$.'
       },
       {
         stage: 'Ridge Walk',
         prompt: 'If $f(x) = (x+1)^2$, what is $f\'(1)$?',
         answers: ['4', '4.0'],
         hint: 'Use the chain rule: $\\frac{d}{dx}[f(g(x))] = f\'(g(x))g\'(x)$.',
-        solution: '$f\'(1) = 2(2) = 4$.'
+        solution: '$f\'(x) = 2(x+1)$, so $f\'(1) = 2(2) = 4$.'
       },
       {
         stage: 'Summit Push',
@@ -1239,7 +1239,7 @@ const DEFAULT_SETS = [
     title: 'Day 48',
     problems: [      {
         stage: 'Warm-Up',
-        prompt: 'If $C(x) = 100 + 4x + x^2$, what is the marginal cost of the $11$th unit (i.e. $C\'(10)$)?',
+        prompt: 'If $C(x) = 100 + 4x + x^2$, what is the marginal cost to produce the $11$th unit (i.e. $C\'(10)$)?',
         answers: ['24', '24.0'],
         hint: 'Compute $C\'(x) = 4 + 2x$ and evaluate at $x = 10$.',
         solution: '$C\'(10) = 4 + 20 = 24$.'
@@ -1280,8 +1280,8 @@ const DEFAULT_SETS = [
         stage: 'Summit Push',
         prompt: 'For $f(x) = \\frac{1}{x}$, what is $f\'\'(1)$?',
         answers: ['2', '2.0'],
-        hint: '$f\'(x) = -x^{-2}$, so $f\'\'(x) = 2x^{-3}$.',
-        solution: '$f\'\'(1) = 2(1)^{-3} = 2$.'
+        hint: 'Write $f(x) = x^{-1}$ and differentiate twice.',
+        solution: '$f\'(x) = -x^{-2}$ and $f\'\'(x) = 2x^{-3}$, so $f\'\'(1) = 2$.'
       }    ]
   },
   // =========================
@@ -1334,7 +1334,7 @@ const DEFAULT_SETS = [
         prompt: 'If $f(x) = \\ln(x^2)$, what is $f\'(2)$?',
         answers: ['1', '1.0'],
         hint: 'Use the chain rule: $\\frac{d}{dx}[\\ln(g(x))] = \\frac{g\'(x)}{g(x)}$.',
-        solution: '$f\'(2) = \\frac{2}{2} = 1$.'
+        solution: '$f\'(x) = \\frac{2x}{x^2} = \\frac{2}{x}$, so $f\'(2) = \\frac{2}{2} = 1$.'
       }    ]
   },
   {
@@ -1344,7 +1344,7 @@ const DEFAULT_SETS = [
         stage: 'Warm-Up',
         prompt: 'Evaluate $2^3 \\cdot 2^{-1}$.',
         answers: ['4', '4.0'],
-        hint: 'Add exponents: $3 + (-1) = 2$.',
+        hint: 'Add exponents: $3 + (-1) = 2$. Alterniatively, write $2^{-1} = \\frac{1}{2}$ and multiply.',
         solution: '$2^2 = 4$.'
       },
       {
@@ -1384,7 +1384,7 @@ const DEFAULT_SETS = [
         prompt: 'If $f(x) = (x^2 + 1)^2$, what is $f\'(1)$?',
         answers: ['8', '8.0'],
         hint: 'Use the chain rule: $\\frac{d}{dx}[f(g(x))] = f\'(g(x))g\'(x)$.',
-        solution: '$f\'(1) = 2(2)(2) = 8$.'
+        solution: '$f\'(x) = 2(x^2 + 1)(2x)$, so $f\'(1) = 2(2)(2) = 8$.'
       }    ]
   },
   {
@@ -1399,10 +1399,10 @@ const DEFAULT_SETS = [
       },
       {
         stage: 'Ridge Walk',
-        prompt: 'What is $f\'\'(x)$ if $f(x) = 3x^2 + 10x - 4$?',
+        prompt: 'What is $f\'\'\'(x)$ if $f(x) = x^3 + 10x - 4$?',
         answers: ['6', '6.0'],
-        hint: '$f\'(x) = 6x + 10$.',
-        solution: '$f\'\'(x) = 6$.'
+        hint: '$f\'(x) = 3x^2 + 10$.',
+        solution: '$f\'\'\'(x) = 6$.'
       },
       {
         stage: 'Summit Push',
@@ -1424,17 +1424,17 @@ const DEFAULT_SETS = [
       },
       {
         stage: 'Ridge Walk',
-        prompt: 'If $f(x) = x^2 - 4x$, what is $f\'(2)$?',
-        answers: ['0', '0.0', '.0'],
-        hint: '$f\'(x) = 2x - 4$.',
-        solution: '$f\'(2) = 0$.'
+        prompt: 'If $f(x) = \\sqrt{x} - x$, what is $f\'(4)$?',
+        answers: ['-3/4', '-0.75', '-.75'],
+        hint: '$\\frac{d}{dx}(\\sqrt{x}) = \\frac{1}{2\\sqrt{x}}$.',
+        solution: 'Since $f\'(x) = \\frac{1}{2\\sqrt{x}} - 1$, we have $f\'(4) = \\frac{1}{4} - 1 = -\\frac{3}{4}$.'
       },
       {
         stage: 'Summit Push',
         prompt: 'For what value of $c$ is $f(x) = \\begin{cases} x^2 + c & x < 1 \\\\ 5x - 1 & x \\ge 1 \\end{cases}$ continuous at $x = 1$?',
         answers: ['3', '3.0'],
         hint: 'Set the left-hand limit equal to the right-hand limit at $x = 1$.',
-        solution: 'At $x = 1$, $1^2 + c = 5(1) - 1 \\implies 1 + c = 4 \\implies c = 3$.'
+        solution: '$\\displaystyle \\lim_{x \\to 1^-} f(x) = 1 + c$, $\\lim_{x \\to 1^+} f(x) = 5 - 1 = 4$. Setting them equal gives $1 + c = 4 \\implies c = 3$.'
       }    ]
   },
   {
@@ -1442,24 +1442,24 @@ const DEFAULT_SETS = [
     title: 'Day 56',
     problems: [      {
         stage: 'Warm-Up',
-        prompt: 'Evaluate: $$\\lim_{x \\to 0^+} \\frac{x}{\\sqrt{x^2}}$$',
-        answers: ['1', '1.0'],
-        hint: 'For $x > 0$, $\\sqrt{x^2} = |x| = x$.',
-        solution: '$$\\lim_{x \\to 0^+} \\frac{x}{x} = 1.$$'
+        prompt: 'Evaluate: $$\\lim_{x \\to 0^-} \\frac{x}{\\sqrt{x^2}}$$',
+        answers: ['-1', '-1.0'],
+        hint: 'For $x < 0$, $\\sqrt{x^2} = |x| = -x$.',
+        solution: '$$\\lim_{x \\to 0^-} \\frac{x}{-x} = -1.$$'
       },
       {
         stage: 'Ridge Walk',
-        prompt: 'If $f(x) = 2\\sin(x)$, what is $f\'(0)$?',
-        answers: ['2', '2.0'],
-        hint: '$f\'(x) = 2\\cos(x)$.',
-        solution: '$2\\cos(0) = 2$.'
+        prompt: 'If $f(x) = 3\\sin(x)$, what is $f\'(\\pi/3)$?',
+        answers: ['1.5', '3/2'],
+        hint: '$\\frac{d}{dx}(\\sin(x)) = \\cos(x)$.',
+        solution: '$3\\cos(\\pi/3) = 3 \\cdot \\frac{1}{2} = 3/2$.'
       },
       {
         stage: 'Summit Push',
-        prompt: 'If $C(x) = 0.5x^2 + 3x + 20$, what is the marginal cost $C\'(4)$?',
-        answers: ['7', '7.0'],
-        hint: '$C\'(x) = x + 3$.',
-        solution: '$C\'(4) = 4 + 3 = 7$.'
+        prompt: 'If $C(x) = 0.5x^2 + 4x + 20$, what is the <strong>average</strong> of the marginal cost $C\'(4)$?',
+        answers: ['2', '2.0'],
+        hint: '$\\overline{C\'(x)} = \\frac{C\'(x)}{x}$.',
+        solution: '$C\'(4) = 4 + 4 = 8$, so the average is $\\frac{8}{4} = 2$.'
       }    ]
   },
   // =========================
@@ -1472,22 +1472,22 @@ const DEFAULT_SETS = [
         stage: 'Warm-Up',
         prompt: 'For the circle $x^2 + y^2 = 25$, use implicit differentiation to find $\\frac{dy}{dx}$ at $(3, 4)$.',
         answers: ['-3/4', '-0.75', '-.75'],
-        hint: '$2x + 2yy\' = 0 \\implies y\' = -\\frac{x}{y}$.',
-        solution: 'At $(3, 4)$, $\\frac{dy}{dx} = -\\frac{3}{4}$.'
+        hint: 'differentiate implicitly yeilds $2x + 2yy\' = 0$, so solve for $y\'$.',
+        solution: 'We have $\\frac{dy}{dx} = -\\frac{x}{y}$, so at $(3, 4)$, $\\frac{dy}{dx} = -\\frac{3}{4}$.'
       },
       {
         stage: 'Ridge Walk',
-        prompt: 'Evaluate: $$\\lim_{x \\to 1} (x^3 + 2x)$$',
+        prompt: 'Evaluate: $$\\lim_{x \\to 1^-} (x^3 + 2|x|+\\log(x))$$',
         answers: ['3', '3.0'],
-        hint: 'Direct substitution.',
-        solution: '$1 + 2 = 3$.'
+        hint: 'Direct substitution. Keep in mind that $|x| = x$ for $x \\geq 0$.',
+        solution: '$1^3 + 2(1) + 0 = 3$.'
       },
       {
         stage: 'Summit Push',
-        prompt: 'What is the critical number of $f(x) = x^2 - 6x + 5$?',
-        answers: ['3', '3.0'],
-        hint: 'Set $f\'(x) = 0$.',
-        solution: '$f\'(x) = 2x - 6 = 0 \\implies x = 3$.'
+        prompt: 'What is the critical number of $f(x) = 2x^{3/2} - 6x + 5$?',
+        answers: ['4', '4.0'],
+        hint: 'Critical numbers are values of $x$ in the domain of $f$ where $f\'(x) = 0$ or $f\'(x)$ does not exist.',
+        solution: '$f\'(x) = 3\\sqrt{x} - 6 = 0 \\implies \\sqrt{x} = 2 \\implies x = 4$.'
       }    ]
   },
   {
@@ -1495,17 +1495,17 @@ const DEFAULT_SETS = [
     title: 'Day 58',
     problems: [      {
         stage: 'Warm-Up',
-        prompt: 'Find the linearization $L(4.1)$ of $f(x) = \\sqrt{x}$ at $a = 4$.',
-        answers: ['2.025'],
-        hint: '$L(x) = f(4) + f\'(4)(x - 4)$ with $f(4)=2$ and $f\'(4)=\\frac{1}{4}$.',
-        solution: '$L(4.1) = 2 + \\frac{1}{4}(0.1) = 2 + 0.025 = 2.025$.'
+        prompt: 'If $f(x) = e^{2x-6}$, what is $f\'(3)$?',
+        answers: ['2', '2.0'],
+        hint: 'Chain rule.',
+        solution: '$f\'(x) = 2e^{2x-6}$, so $f\'(3) = 2e^0 = 2$.'
       },
       {
         stage: 'Ridge Walk',
-        prompt: 'If $f(x) = e^{2x}$, what is $f\'(0)$?',
-        answers: ['2', '2.0'],
-        hint: 'Chain rule.',
-        solution: '$2e^0 = 2$.'
+        prompt: 'Use the linearization of $f(x) = \\sqrt{x}$ at $a = 1$ to approximate $\\sqrt{1.1}$',
+        answers: ['1.05','1+0.05','1+1/20','21/20'],
+        hint: 'The linearization is $L(x) = f(1) + f\'(1)(x - 1)$ and close to $1$, $\\sqrt{x} \\approx L(x)$.',
+        solution: 'Since $f(1) = 1$ and $f\'(1) = \\frac{1}{2}$, we have $L(1.1) = 1 + \\frac{1}{2}(0.1) = 1 + 0.05 = 1.05$.'
       },
       {
         stage: 'Summit Push',
@@ -1521,16 +1521,16 @@ const DEFAULT_SETS = [
     problems: [      {
         stage: 'Warm-Up',
         prompt: 'If $y = x^2$, what is the differential $dy$ when $x = 3$ and $dx = 0.1$?',
-        answers: ['0.6', '.6', '3/5'],
+        answers: ['0.6', '.6', '3/5', '6/10'],
         hint: '$dy = f\'(x)dx = 2x\\,dx$.',
         solution: '$dy = 2(3)(0.1) = 0.6$.'
       },
       {
         stage: 'Ridge Walk',
-        prompt: 'If $f(x) = 4x - 9$, what is $f\'(5)$?',
-        answers: ['4', '4.0'],
-        hint: 'Derivative of linear function.',
-        solution: '$4$.'
+        prompt: 'If $f(x) = \\ln(x^2+6)$, what is $f\'(2)$?',
+        answers: ['0.4', '2/5', '0.40', '4/10','.4'],
+        hint: 'Use the chain rule and evaluate at $x = 2$.',
+        solution: '$f\'(x) = \\frac{1}{x^2+6} \\cdot 2x$, so $f\'(2) = 4/10 = 2/5$.'
       },
       {
         stage: 'Summit Push',
@@ -1545,22 +1545,22 @@ const DEFAULT_SETS = [
     title: 'Day 60',
     problems: [      {
         stage: 'Warm-Up',
-        prompt: 'For $xy = 4$, find $\\frac{dy}{dx}$ at $(2, 2)$.',
-        answers: ['-1', '-1.0'],
-        hint: 'Product rule: $y + xy\' = 0 \\implies y\' = -\\frac{y}{x}$.',
-        solution: 'At $(2, 2)$, $y\' = -\\frac{2}{2} = -1$.'
-      },
-      {
-        stage: 'Ridge Walk',
         prompt: 'Evaluate $\\displaystyle \\lim_{x \\to \\infty} \\frac{10}{x^3}$.',
         answers: ['0', '0.0', '.0'],
         hint: 'Constant over infinity.',
         solution: '$0$.'
       },
       {
+        stage: 'Ridge Walk',
+        prompt: 'For $xy = 4$, find $\\frac{dy}{dx}$ at $(2, 2)$.',
+        answers: ['-1', '-1.0'],
+        hint: 'Product rule: $y + xy\' = 0 \\implies y\' = -\\frac{y}{x}$.',
+        solution: 'At $(2, 2)$, $y\' = -\\frac{2}{2} = -1$.'
+      },
+      {
         stage: 'Summit Push',
         prompt: 'If $f(x) = x^2 + 4x + 7$, how many inflection points does $f$ have?',
-        answers: ['0', '0.0', '.0'],
+        answers: ['0', '0.0', '.0','none','no','zero'],
         hint: 'Compute $f\'\'(x)$.',
         solution: '$f\'\'(x) = 2 > 0$ everywhere, so concavity never changes ($0$ inflection points).'
       }    ]
@@ -1569,25 +1569,26 @@ const DEFAULT_SETS = [
     id: 'day61',
     title: 'Day 61',
     problems: [      {
-        stage: 'Warm-Up',
-        prompt: 'Use linearization at $a = 9$ to estimate $\\sqrt{9.6}$.',
-        answers: ['3.1'],
-        hint: '$L(x) = 3 + \\frac{1}{6}(x - 9)$.',
-        solution: '$L(9.6) = 3 + \\frac{1}{6}(0.6) = 3.1$.'
+        stage: 'Ridge Walk',
+        prompt: 'Evaluate $\\log_2(16)+\\tan(\\pi/4)$.',
+        answers: ['5', '5.0'],
+        hint: '$2^4 = 16$.',
+        solution: '$4+1=5$.'
+
       },
       {
-        stage: 'Ridge Walk',
-        prompt: 'Evaluate $\\log_2(16)$.',
-        answers: ['4', '4.0'],
-        hint: '$2^4 = 16$.',
-        solution: '$4$.'
+      stage: 'Warm-Up',
+      prompt: 'Use linearization at $a = 9$ to estimate $\\sqrt{9.6}$.',
+      answers: ['3.1', '3.10', '31/10', '3 + 1/10'],
+      hint: '$L(x) = 3 + \\frac{1}{6}(x - 9)$.',
+      solution: '$L(9.6) = 3 + \\frac{1}{6}(0.6) = 3.1$.'
       },
       {
         stage: 'Summit Push',
-        prompt: 'If $f(x) = x^4$, what is $f\'\'(0)$?',
-        answers: ['0', '0.0', '.0'],
-        hint: '$f\'(x) = 4x^3$, $f\'\'(x) = 12x^2$.',
-        solution: '$f\'\'(0) = 0$ (so the Second Derivative Test is inconclusive at $x = 0$!).'
+        prompt: 'Use the graph of $f(x)$ below to evaluate $g\'(1)$ where $$g(x) = f(f(x)+x)$$<br><img src="images/graph1.svg" alt="f(x)" style="max-width:300px; display:block; margin:10px auto;">',
+        answers: ['1/2', '0.5', '.5'],
+        hint: 'The chain rule: $g\'(x) = f\'(f(x)+x) \\cdot f\'(x)$.',
+        solution: 'Since $f(1) = 2$, $f\'(1) = 0$, and $f\'(3) = 1/2$, we have $$g\'(1) = f\'(f(1)+1) \\cdot f\'(1) = f\'(3) \\cdot f\'(1) = 1/2 \\cdot 1 = 1/2$$'
       }    ]
   },
   {
@@ -1595,10 +1596,10 @@ const DEFAULT_SETS = [
     title: 'Day 62',
     problems: [      {
         stage: 'Warm-Up',
-        prompt: 'How many critical points can a degree-$4$ polynomial have at most?',
-        answers: ['3', '3.0'],
-        hint: 'Its derivative is a degree-$3$ polynomial.',
-        solution: 'A degree-$3$ polynomial has at most $3$ real roots, so at most $3$ critical points.'
+        prompt: 'Using the <strong>second derivative test</strong>, what can you conclude about the critical point of $f(x) = x^4$? Write your answer as a single word: "max", "min", "neither", or "inconclusive".',
+        answers: ['inconclusive'],
+        hint: '$f\'(x) = 4x^3$, so there is a critical point at $x = 0$; $f\'\'(x) = 12x^2$.',
+        solution: '$f\'\'(0) = 0$, so the second derivative test is inconclusive.'
       },
       {
         stage: 'Ridge Walk',
